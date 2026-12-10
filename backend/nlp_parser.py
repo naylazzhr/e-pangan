@@ -1,4 +1,5 @@
 import re
+import difflib
 from typing import Dict, Any, List, Optional
 
 # ==============================================================================
@@ -94,6 +95,19 @@ KOMODITAS_KEYWORDS = [
         "satuan_default": "liter",
         "het": 15700.0,
         "keywords": ["minyak goreng sawit", "minyak goreng", "minyakita", "miyak goreng", "miyak", "minyak"],
+    },
+    {
+        "nama_resmi": "Beras Premium",
+        "kategori": "KEBUTUHAN POKOK",
+        "kualitas": "Premium Pandan Wangi",
+        "satuan_default": "kg",
+        "het": 14900.0,
+        "keywords": [
+            "beras premium pandan wangi",
+            "beras premium",
+            "pandan wangi",
+            "beras super",
+        ],
     },
     {
         "nama_resmi": "Beras Medium (IR 64)",
@@ -276,7 +290,9 @@ FILLER_PATTERN = re.compile(
 
 # Kamus Normalisasi Fonetik STT & Dialek Percakapan Pasar Jawa Timur
 SLANG_PHONETIC_MAP = [
-    # Normalisasi Kios & Stan
+    # Normalisasi Kios, Pasar, Harga & Fonetik STT
+    (r"\b(zarca|zarga)\b", "seharga"),
+    (r"\bpasar\s+bapak\b", "pasar babat"),
     (r"\b(gios|kiyos|kioss|kiyok)\b", "kios"),
     (r"\b(bu\s+city|bu\s+sitty|city)\b", "bu siti"),
     (r"\b(stan|lapak|los|bedak)\s+([a-zA-Z0-9]+)", r"kios \2"),
@@ -305,12 +321,15 @@ SLANG_PHONETIC_MAP = [
     (r"\b(sak\s*butir|sebutir|sak\s*biji)\b", "1 butir"),
     (r"\b(sak\s*ekor|seekor)\b", "1 ekor"),
 
-    # Normalisasi Format Angka & Mata Uang
-    (r"rp\.?\s*(\d+(?:\.\d{3})*|\d+)", r"\1 rupiah"),
+    # Pisahkan angka kuantitas "1" yang tergabung oleh STT dengan harga ribuan (misal: "1,025,000" -> "1 kg 25.000")
+    (r"\b1[.,]0(\d{2})[.,](\d{3})\b", r"1 kg \1.\2"),
+    # Normalisasi Format Angka & Mata Uang (ubah semua koma ribuan 14,000 / 1,025,000 -> titik ribuan dulu)
+    (r"(?<=\d),(?=\d{3}\b)", "."),
+    (r"\brp\.?\s*(\d+(?:\.\d{3})*|\d+)", r"\1 rupiah"),
     (r"\b(\d+)\s*(?:ribu|rb|ewu)\b(?:\s*rupiah)?", r"\g<1>.000 rupiah"),
     (r"\b(\d+)\s*k(?![a-zA-Z])(?:\s*rupiah)?", r"\g<1>.000 rupiah"),
     (r"\b(\d+)\s*ratus\b(?:\s*rupiah)?", r"\g<1>00 rupiah"),
-    (r"(\d{1,3}(?:\.\d{3})+)\s*,-?(?:\s*rupiah)?", r"\1 rupiah"),
+    (r"(\d{1,3}(?:\.\d{3})+)\s*,-?(?!\d)(?:\s*rupiah)?", r"\1 rupiah"),
     (r"\brupiah\s+rupiah\b", "rupiah"),
 ]
 
@@ -541,38 +560,100 @@ def parse_generic_commodity_patterns(text: str) -> List[Dict[str, Any]]:
     return results
 
 
-def parse_suara_lapangan(transcript: str, default_pasar: Optional[str] = None) -> Dict[str, Any]:
+def _normalize_kios_key(name: str) -> str:
+    s = re.sub(r"\b(kios|stan|lapak|toko|warung|los)\b", "", (name or "").lower())
+    return re.sub(r"[^a-z0-9]", "", s)
+
+
+def match_kios_from_db(
+    spoken_kios: str,
+    detected_pasar: str,
+    known_kios_list: Optional[List[Dict[str, str]]] = None,
+) -> str:
+    """Mencocokkan nama kios hasil STT (termasuk salah dengar fonetik) ke daftar kios asli di DB."""
+    if not spoken_kios or not known_kios_list:
+        return spoken_kios
+
+    spoken_key = _normalize_kios_key(spoken_kios)
+    if not spoken_key:
+        return spoken_kios
+
+    best_name = spoken_kios
+    best_score = 0.0
+    pasar_lower = (detected_pasar or "").lower()
+
+    for k in known_kios_list:
+        nama_db = k.get("nama_kios", "")
+        pasar_db = (k.get("lokasi_pasar") or "").lower()
+        db_key = _normalize_kios_key(nama_db)
+        if not db_key:
+            continue
+
+        # Exact or substring match on normalized key
+        if spoken_key == db_key or spoken_key in db_key or db_key in spoken_key:
+            score = 0.95
+        else:
+            score = difflib.SequenceMatcher(None, spoken_key, db_key).ratio()
+
+        # Bonus jika pasar cocok
+        if pasar_lower and pasar_db and (pasar_lower in pasar_db or pasar_db in pasar_lower):
+            score += 0.08
+
+        if score > best_score:
+            best_score = score
+            best_name = nama_db
+
+    # Threshold cukup toleran untuk fonetik STT (misal: mberejuki -> sumber rejeki, berkacaya -> beras jaya)
+    if best_score >= 0.60:
+        return best_name
+    return spoken_kios
+
+
+def parse_suara_lapangan(
+    transcript: str,
+    default_pasar: Optional[str] = None,
+    known_kios_list: Optional[List[Dict[str, str]]] = None,
+) -> Dict[str, Any]:
     """
     Parser NLP Suara Lapangan Berbasis Model Bahasa Daerah Jawa Timur / Lamongan.
-    Terintegrasi dengan Pipeline Pre-Processing Teks Otomatis.
+    Terintegrasi dengan Pipeline Pre-Processing Teks Otomatis & Pencocokan Kios DB.
     """
     # 1. Jalankan Pre-Processing Teks
     preproc = preprocess_transcript(transcript)
     normalized_text = preproc["normalized_text"]
     lower_text = normalized_text.lower()
 
-    # 2. Ekstraksi Pasar Resmi (Mendeteksi pasar dari teks; jika tidak disebut, pakai default_pasar pilihan user)
+    # 2. Ekstraksi Pasar Resmi (Mendeteksi pasar dari teks; jika tidak disebut, pakai default_pasar)
     detected_pasar = default_pasar or "Pasar Babat"
-    
+    pasar_spoken = True
+
     if "babat" in lower_text:
         detected_pasar = "Pasar Babat"
     elif "sidoharjo" in lower_text or "sidoarjo" in lower_text:
         detected_pasar = "Pasar Sidoharjo"
-    elif "mantup" in lower_text:
+    elif "mantup" in lower_text or "mandup" in lower_text:
         detected_pasar = "Pasar Mantup"
     elif "blimbing" in lower_text or "brondong" in lower_text:
         detected_pasar = "Pasar Blimbing"
-    elif "sukodadi" in lower_text:
+    elif "sukodadi" in lower_text or "sukadadi" in lower_text:
         detected_pasar = "Pasar Sukodadi"
     elif "ngimbang" in lower_text or "sendangrejo" in lower_text:
         detected_pasar = "Pasar Sendangrejo"
-    elif default_pasar:
-        detected_pasar = default_pasar
+    else:
+        pasar_spoken = False
+        if default_pasar:
+            detected_pasar = default_pasar
 
     # 3. Ekstraksi Nama Kios / Stan (Toleran terhadap fonetik STT & dialek pasar)
-    detected_kios = "Kios Makmur"  # Default
+    detected_kios = None
+    kios_spoken = False
+    warnings: List[str] = []
+
+    if not pasar_spoken:
+        warnings.append(f"Nama pasar tidak terdengar jelas di rekaman suara (menggunakan acuan {detected_pasar}).")
+
     kios_match = re.search(
-        r"(?:kios|stan|lapak|toko|warung|los|gios|kiyos)\s+([a-zA-Z0-9\s]+?)(?=\s+(?:harga|jual|komoditas|rp|\d)|[,;]|$)",
+        r"(?:kios|stan|lapak|toko|warung|los|gios|kiyos)\s+([a-zA-Z0-9\s\.]+?)(?=\s+(?:di\s+pasar|pasar|harga|seharga|jual|komoditas|rp|\d)|[,;.]|$)",
         normalized_text,
         re.IGNORECASE
     )
@@ -580,9 +661,31 @@ def parse_suara_lapangan(transcript: str, default_pasar: Optional[str] = None) -
         raw_kios = kios_match.group(1).strip()
         words = raw_kios.split()
         if words:
-            k_name = " ".join(words[:3]).title()
+            kios_spoken = True
+            k_name = " ".join(words[:4]).title()
             k_name = re.sub(r"\bCity\b", "Siti", k_name, flags=re.IGNORECASE)
-            detected_kios = f"Kios {k_name}" if not k_name.lower().startswith("kios") else k_name
+            formatted_kios = f"Kios {k_name}" if not k_name.lower().startswith("kios") else k_name
+            detected_kios = match_kios_from_db(formatted_kios, detected_pasar, known_kios_list)
+
+    if not detected_kios:
+        detected_kios = "Kios Makmur"
+        warnings.append("Nama kios tidak terdengar jelas di rekaman suara (menggunakan default Kios Makmur).")
+    elif known_kios_list and kios_spoken:
+        # Cek apakah kios terdaftar di database pada pasar yang terdeteksi
+        matched_entries = [
+            k for k in known_kios_list
+            if _normalize_kios_key(k.get("nama_kios", "")) == _normalize_kios_key(detected_kios)
+        ]
+        if not matched_entries:
+            warnings.append(f"Kios '{detected_kios}' belum terdaftar di {detected_pasar} (akan otomatis didaftarkan setelah divalidasi).")
+        else:
+            same_pasar = any(
+                detected_pasar.lower() in (k.get("lokasi_pasar") or "").lower()
+                for k in matched_entries
+            )
+            if not same_pasar:
+                actual_pasar = matched_entries[0].get("lokasi_pasar") or "pasar lain"
+                warnings.append(f"Peringatan: '{detected_kios}' di database terdaftar pada {actual_pasar}, bukan {detected_pasar}.")
 
     # 4. Ekstraksi Komoditas
     items = []
@@ -605,7 +708,11 @@ def parse_suara_lapangan(transcript: str, default_pasar: Optional[str] = None) -
 
         if matched_komoditas:
             price = extract_price(seg)
-            satuan = extract_satuan(seg, matched_komoditas["satuan_default"])
+            if price <= 0:
+                price = extract_price(normalized_text)
+            satuan = extract_satuan(seg, "")
+            if not satuan:
+                satuan = extract_satuan(normalized_text, matched_komoditas["satuan_default"])
 
             het = matched_komoditas.get("het", price)
             if price > 0:
@@ -681,6 +788,7 @@ def parse_suara_lapangan(transcript: str, default_pasar: Optional[str] = None) -
         "tahap_preprocessing": preproc.get("tahap_preprocessing", []),
         "pasar": detected_pasar,
         "kios": detected_kios,
+        "warnings": warnings,
         "items": items,
         "harga_terdeteksi": detected_prices,
     }

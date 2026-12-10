@@ -30,48 +30,77 @@ router = APIRouter(tags=["Survei Harga Harian & Satgas"])
 
 
 def sync_survei_to_master(data: models.SurveiHarga, db: Session):
-    """Sinkronkan entri survei yang terverifikasi ke master data Komoditas dan KiosHarga."""
-    komoditas_row = db.query(models.Komoditas).filter(
-        models.Komoditas.nama_bahan.ilike(f"%{data.nama_komoditas}%")
+    """Sinkronkan entri survei ke master data Kios, Komoditas (per kios), dan KiosHarga."""
+    target_pasar = (data.lokasi_pasar or "Pasar Babat").strip()
+    target_kios = (data.nama_kios or "Kios Makmur").strip()
+    target_komoditas = (data.nama_komoditas or "").strip()
+    if not target_komoditas:
+        return
+
+    # 1. Temukan atau buat Kios tujuan di database agar terhubung dengan pasar & detail kios
+    kios_obj = db.query(models.Kios).filter(
+        models.Kios.nama_kios.ilike(f"%{target_kios}%")
     ).first()
+    if not kios_obj:
+        kios_obj = models.Kios(
+            nama_kios=target_kios,
+            pemilik="Pedagang Binaan",
+            lokasi_pasar=target_pasar,
+            blok_stan=data.blok_stan or "Stan Pasar",
+            alamat_lengkap=f"{target_pasar}, Lamongan",
+            jam_buka="06:00 - 16:30 WIB",
+            status_izin="Terdaftar Resmi DKPP",
+            is_active=True,
+        )
+        db.add(kios_obj)
+        db.flush()
+
+    # 2. Sinkronkan ke Komoditas untuk kios ini (agar muncul di Detail Kios user & admin + Manajemen Katalog + Beranda)
+    komoditas_row = db.query(models.Komoditas).filter(
+        models.Komoditas.nama_bahan.ilike(target_komoditas),
+        models.Komoditas.kios_id == kios_obj.id
+    ).first()
+
     if komoditas_row:
         komoditas_row.harga = data.harga
-        if data.lokasi_pasar:
-            komoditas_row.lokasi = data.lokasi_pasar
+        komoditas_row.satuan = data.satuan or komoditas_row.satuan or "kg"
+        komoditas_row.lokasi = target_pasar
         komoditas_row.status_label = "Stabil"
+        komoditas_row.is_active = True
         komoditas_row.updated_at = datetime.now()
     else:
-        # Daftarkan komoditas baru ke tabel Komoditas master data
-        kios_obj = db.query(models.Kios).filter(models.Kios.nama_kios.ilike(f"%{data.nama_kios}%")).first()
         new_komoditas = models.Komoditas(
-            nama_bahan=data.nama_komoditas,
+            nama_bahan=target_komoditas,
             kategori=data.kategori or "BAHAN PANGAN SEGAR",
             harga=data.harga,
             satuan=data.satuan or "kg",
-            lokasi=data.lokasi_pasar or "Pasar Babat",
+            lokasi=target_pasar,
             kualitas_mutu=data.kualitas_mutu or "Segar / Standar Pasar",
             het=data.harga,
-            kios_id=kios_obj.id if kios_obj else None,
-            varian_keterangan=f"Terverifikasi ({data.nama_kios})",
+            kios_id=kios_obj.id,
+            varian_keterangan=f"Terverifikasi ({kios_obj.nama_kios})",
             stok_fisik="Tersedia",
             status_label="Stabil",
-            is_active=True
+            is_active=True,
+            created_at=datetime.now(),
+            updated_at=datetime.now(),
         )
         db.add(new_komoditas)
 
-    # Sinkronkan ke KiosHarga
+    # 3. Sinkronkan ke KiosHarga
     kios_harga_row = db.query(models.KiosHarga).filter(
-        models.KiosHarga.nama_komoditas.ilike(f"%{data.nama_komoditas}%"),
-        models.KiosHarga.nama_pasar.ilike(f"%{data.lokasi_pasar}%")
+        models.KiosHarga.nama_komoditas.ilike(target_komoditas),
+        models.KiosHarga.nama_pasar.ilike(f"%{target_pasar}%"),
+        models.KiosHarga.nama_kios.ilike(f"%{kios_obj.nama_kios}%")
     ).first()
     if kios_harga_row:
         kios_harga_row.harga_terkini = data.harga
-        kios_harga_row.nama_kios = data.nama_kios
+        kios_harga_row.satuan = data.satuan or kios_harga_row.satuan or "kg"
     else:
         new_kh = models.KiosHarga(
-            nama_kios=data.nama_kios,
-            nama_pasar=data.lokasi_pasar or "Pasar Babat",
-            nama_komoditas=data.nama_komoditas,
+            nama_kios=kios_obj.nama_kios,
+            nama_pasar=target_pasar,
+            nama_komoditas=target_komoditas,
             harga_terkini=data.harga,
             satuan=data.satuan or "kg",
             harga_het=data.harga,

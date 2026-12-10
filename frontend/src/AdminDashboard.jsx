@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+﻿import React, { useState, useEffect, useCallback } from "react";
 import NlpAudioUpload from './NlpAudioUpload';
 import './App.css';
 import './AdminDashboard.css';
@@ -175,6 +175,8 @@ export default function AdminDashboard({
 
     const [showMasterModal, setShowMasterModal] = useState(null);
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+    const [confirmModal, setConfirmModal] = useState(null);
+    const [isConfirming, setIsConfirming] = useState(false);
 
     // State Manajemen Master Katalog Komoditas (CRUD Database)
     const [masterKatalogList, setMasterKatalogList] = useState([]);
@@ -546,15 +548,22 @@ export default function AdminDashboard({
         }
     };
 
-    const handleDeleteKios = async (id, nama) => {
-        if (!window.confirm(`Hapus kios "${nama}" dari direktori resmi DKPP?`)) return;
-        try {
-            await hapusKios(id);
-            setKiosList((prev) => prev.filter((k) => k.id !== id));
-            if (showToast) showToast(`Kios "${nama}" berhasil dihapus dari database!`, "info");
-        } catch {
-            if (showToast) showToast("Gagal menghapus kios", "error");
-        }
+    const handleDeleteKios = (id, nama) => {
+        setConfirmModal({
+            title: "Hapus Kios dari Direktori?",
+            message: `Kios "${nama}" akan dihapus permanen dari direktori resmi DKPP Lamongan.`,
+            confirmLabel: "Ya, Hapus Kios",
+            variant: "danger",
+            onConfirm: async () => {
+                try {
+                    await hapusKios(id);
+                    setKiosList((prev) => prev.filter((k) => k.id !== id));
+                    if (showToast) showToast(`Kios "${nama}" berhasil dihapus dari database!`, "info");
+                } catch {
+                    if (showToast) showToast("Gagal menghapus kios", "error");
+                }
+            }
+        });
     };
 
     const handleOpenEditKios = (kios) => {
@@ -725,24 +734,31 @@ export default function AdminDashboard({
         }
     };
 
-    const handleHapusKomoditas = async (komoditasId, namaBahan) => {
+    const handleHapusKomoditas = (komoditasId, namaBahan) => {
         const kiosId = viewingKiosDetail?.id || viewingKiosDetail?.id_kios;
         if (!kiosId || !komoditasId) {
             if (showToast) showToast("ID Kios atau Komoditas tidak ditemukan", "error");
             return;
         }
-        if (!window.confirm(`Hapus komoditas "${namaBahan}" dari kios ini?`)) return;
-        try {
-            await hapusKomoditasKios(kiosId, komoditasId);
-            if (showToast) showToast(`Komoditas "${namaBahan}" berhasil dihapus dari kios.`, "info");
-            const res = await getDetailKios(kiosId);
-            const data = res.data || res;
-            setViewingKiosDetail({ ...data, id: data.id || data.id_kios || kiosId });
-            await fetchKios();
-        } catch (err) {
-            const msg = err.message || "Gagal menghapus komoditas";
-            if (showToast) showToast(msg, "error");
-        }
+        setConfirmModal({
+            title: "Hapus Komoditas dari Kios?",
+            message: `Komoditas "${namaBahan}" akan dihapus dari katalog kios ini.`,
+            confirmLabel: "Ya, Hapus",
+            variant: "danger",
+            onConfirm: async () => {
+                try {
+                    await hapusKomoditasKios(kiosId, komoditasId);
+                    if (showToast) showToast(`Komoditas "${namaBahan}" berhasil dihapus dari kios.`, "info");
+                    const res = await getDetailKios(kiosId);
+                    const data = res.data || res;
+                    setViewingKiosDetail({ ...data, id: data.id || data.id_kios || kiosId });
+                    await fetchKios();
+                } catch (err) {
+                    const msg = err.message || "Gagal menghapus komoditas";
+                    if (showToast) showToast(msg, "error");
+                }
+            }
+        });
     };
 
     const handleValidate = async (id) => {
@@ -761,13 +777,20 @@ export default function AdminDashboard({
         }
     };
 
-    const handleDeleteLog = async (id) => {
-        if (!window.confirm("Hapus catatan harga ini?")) return;
-        try {
-            await hapusSurveiHarga(id);
-        } catch { }
-        setSurveyLogs((prev) => prev.filter((item) => item.id !== id));
-        if (showToast) showToast("Catatan dihapus", "info");
+    const handleDeleteLog = (id) => {
+        setConfirmModal({
+            title: "Hapus Catatan Survei?",
+            message: "Catatan survei harga ini akan dihapus dari antrean/daftar survei.",
+            confirmLabel: "Ya, Hapus",
+            variant: "danger",
+            onConfirm: async () => {
+                try {
+                    await hapusSurveiHarga(id);
+                } catch { }
+                setSurveyLogs((prev) => prev.filter((item) => item.id !== id));
+                if (showToast) showToast("Catatan dihapus", "info");
+            }
+        });
     };
 
     const handleExportCSV = () => {
@@ -905,27 +928,32 @@ export default function AdminDashboard({
         reader.readAsDataURL(file);
     };
 
-    const handleResetPhoto = async (commodityName) => {
-        if (!window.confirm(`Kembalikan foto "${commodityName}" ke foto bawaan (default)?`)) return;
-        const cleanKey = commodityName.toLowerCase().trim();
-
-        if (setCustomPhotos) {
-            setCustomPhotos((prev) => {
-                const next = { ...prev };
-                delete next[cleanKey];
+    const handleResetPhoto = (commodityName) => {
+        setConfirmModal({
+            title: "Reset Foto Komoditas?",
+            message: `Foto "${commodityName}" akan dikembalikan ke foto bawaan (default).`,
+            confirmLabel: "Ya, Reset Foto",
+            variant: "warning",
+            onConfirm: async () => {
+                const cleanKey = commodityName.toLowerCase().trim();
+                if (setCustomPhotos) {
+                    setCustomPhotos((prev) => {
+                        const next = { ...prev };
+                        delete next[cleanKey];
+                        try {
+                            localStorage.setItem("epangan_custom_photos", JSON.stringify(next));
+                        } catch { }
+                        return next;
+                    });
+                }
                 try {
-                    localStorage.setItem("epangan_custom_photos", JSON.stringify(next));
-                } catch { }
-                return next;
-            });
-        }
-
-        try {
-            await resetKomoditasFoto(commodityName);
-            if (showToast) showToast(`Foto "${commodityName}" direset ke bawaan`, "info");
-        } catch {
-            if (showToast) showToast(`Foto "${commodityName}" direset ke bawaan`, "info");
-        }
+                    await resetKomoditasFoto(commodityName);
+                    if (showToast) showToast(`Foto "${commodityName}" direset ke bawaan`, "info");
+                } catch {
+                    if (showToast) showToast(`Foto "${commodityName}" direset ke bawaan`, "info");
+                }
+            }
+        });
     };
 
     const handleSaveUrlPhoto = async (commodityName, url) => {
@@ -1420,22 +1448,25 @@ export default function AdminDashboard({
                     {/* TAB 3: VALIDASI */}
                     {activeTab === "Validasi Lapangan" && (() => {
                         const pendingItems = surveyLogs.filter(x => x.status === "Menunggu Cek");
+                        const verifiedItems = surveyLogs.filter(x => x.status === "Terverifikasi");
                         const nlpPendingCount = pendingItems.filter(x => (x.metode || "").toLowerCase().includes("nlp") || (x.metode || "").toLowerCase().includes("suara")).length;
                         const anomaliPendingCount = pendingItems.filter(x => {
                             const het = (x.status_het || "").toLowerCase();
                             return het.includes("atas") || het.includes("+") || het.includes("anomali");
                         }).length;
 
-                        const displayedPending = pendingItems.filter(item => {
-                            if (validasiSubFilter === "nlp") {
-                                return (item.metode || "").toLowerCase().includes("nlp") || (item.metode || "").toLowerCase().includes("suara");
-                            }
-                            if (validasiSubFilter === "anomali") {
-                                const het = (item.status_het || "").toLowerCase();
-                                return het.includes("atas") || het.includes("+") || het.includes("anomali");
-                            }
-                            return true;
-                        });
+                        const displayedPending = validasiSubFilter === "riwayat"
+                            ? verifiedItems
+                            : pendingItems.filter(item => {
+                                if (validasiSubFilter === "nlp") {
+                                    return (item.metode || "").toLowerCase().includes("nlp") || (item.metode || "").toLowerCase().includes("suara");
+                                }
+                                if (validasiSubFilter === "anomali") {
+                                    const het = (item.status_het || "").toLowerCase();
+                                    return het.includes("atas") || het.includes("+") || het.includes("anomali");
+                                }
+                                return true;
+                            });
 
                         return (
                             <div className="admin-card-section" style={{ backgroundColor: "#ffffff", border: "1px solid #d2ded7", boxShadow: "0 4px 20px rgba(27,67,50,0.05)" }}>
@@ -1536,6 +1567,25 @@ export default function AdminDashboard({
                                     >
                                         <AlertTriangle size={14} /> Anomali di Atas HET ({anomaliPendingCount})
                                     </button>
+                                    <button
+                                        onClick={() => setValidasiSubFilter("riwayat")}
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "6px",
+                                            padding: "8px 18px",
+                                            borderRadius: "99px",
+                                            border: "none",
+                                            backgroundColor: validasiSubFilter === "riwayat" ? "#166534" : "#f2f7f4",
+                                            color: validasiSubFilter === "riwayat" ? "#ffffff" : "#4e6754",
+                                            fontWeight: "800",
+                                            fontSize: "12.5px",
+                                            cursor: "pointer",
+                                            transition: "all 0.2s"
+                                        }}
+                                    >
+                                        <CheckCircle2 size={14} /> Riwayat Validasi ({verifiedItems.length})
+                                    </button>
                                 </div>
 
                                 {/* List Cards */}
@@ -1632,7 +1682,7 @@ export default function AdminDashboard({
                                                         </div>
 
                                                         <div style={{ fontSize: "13px", color: "#4e6754", fontWeight: "600", marginBottom: "6px" }}>
-                                                             <strong>{item.kios}</strong> — {item.lokasi}
+                                                            <strong>{item.kios}</strong> - {item.lokasi}
                                                         </div>
 
                                                         {item.catatan && (
@@ -1651,26 +1701,43 @@ export default function AdminDashboard({
                                                             </div>
                                                         </div>
 
-                                                        <div style={{ display: "flex", gap: "8px" }}>
-                                                            <button
-                                                                onClick={() => handleValidate(item.id)}
-                                                                style={{
-                                                                    display: "flex",
+                                                        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                                                            {item.status === "Terverifikasi" ? (
+                                                                <span style={{
+                                                                    display: "inline-flex",
                                                                     alignItems: "center",
                                                                     gap: "6px",
-                                                                    backgroundColor: "#2d6a4f",
-                                                                    color: "#ffffff",
-                                                                    border: "none",
-                                                                    padding: "10px 20px",
+                                                                    backgroundColor: "#dcfce7",
+                                                                    color: "#166534",
+                                                                    border: "1px solid #bbf7d0",
+                                                                    padding: "8px 16px",
                                                                     borderRadius: "99px",
                                                                     fontWeight: "800",
-                                                                    fontSize: "13px",
-                                                                    cursor: "pointer",
-                                                                    boxShadow: "0 4px 12px rgba(45,106,79,0.2)"
-                                                                }}
-                                                            >
-                                                                <CheckCircle2 size={16} /> Verifikasi Sekarang
-                                                            </button>
+                                                                    fontSize: "12.5px"
+                                                                }}>
+                                                                    <CheckCircle2 size={15} /> Terverifikasi
+                                                                </span>
+                                                            ) : (
+                                                                <button
+                                                                    onClick={() => handleValidate(item.id)}
+                                                                    style={{
+                                                                        display: "flex",
+                                                                        alignItems: "center",
+                                                                        gap: "6px",
+                                                                        backgroundColor: "#2d6a4f",
+                                                                        color: "#ffffff",
+                                                                        border: "none",
+                                                                        padding: "10px 20px",
+                                                                        borderRadius: "99px",
+                                                                        fontWeight: "800",
+                                                                        fontSize: "13px",
+                                                                        cursor: "pointer",
+                                                                        boxShadow: "0 4px 12px rgba(45,106,79,0.2)"
+                                                                    }}
+                                                                >
+                                                                    <CheckCircle2 size={16} /> Verifikasi Sekarang
+                                                                </button>
+                                                            )}
                                                             <button
                                                                 onClick={() => handleDeleteLog(item.id)}
                                                                 title="Tolak / Hapus Catatan"
@@ -2153,9 +2220,15 @@ export default function AdminDashboard({
                                                     </button>
                                                     <button
                                                         onClick={() => {
-                                                            if (window.confirm(`Hapus "${item.name}" dari katalog?\n\nData di halaman publik juga akan terhapus.`)) {
-                                                                handleDeleteKatalogSubmit(item.name);
-                                                            }
+                                                            setConfirmModal({
+                                                                title: `Hapus "${item.name}" dari Katalog?`,
+                                                                message: "Data komoditas ini di halaman publik juga akan ikut terhapus.",
+                                                                confirmLabel: "Ya, Hapus",
+                                                                variant: "danger",
+                                                                onConfirm: async () => {
+                                                                    await handleDeleteKatalogSubmit(item.name);
+                                                                }
+                                                            });
                                                         }}
                                                         className="admin-katalog-btn-del"
                                                     >
@@ -2167,7 +2240,7 @@ export default function AdminDashboard({
                                     </div>
                                 )}
 
-                                 {/* MODAL TAMBAH KATALOG */}
+                                {/* MODAL TAMBAH KATALOG */}
                                 {showAddKatalogModal && (
                                     <div style={{
                                         position: "fixed", inset: 0,
@@ -3094,7 +3167,7 @@ export default function AdminDashboard({
                                         KATALOG KOMODITAS KIOS
                                     </span>
                                     <span style={{ backgroundColor: "#eef8f2", color: "#1b4332", fontSize: "11px", fontWeight: "700", padding: "3px 10px", borderRadius: "99px", border: "1px solid #b7efc5" }}>
-                                         {viewingKiosDetail.lokasi_pasar} {viewingKiosDetail.blok_stan ? `(${viewingKiosDetail.blok_stan})` : ""}
+                                        {viewingKiosDetail.lokasi_pasar} {viewingKiosDetail.blok_stan ? `(${viewingKiosDetail.blok_stan})` : ""}
                                     </span>
                                 </div>
                                 <h3 style={{ fontSize: "22px", fontWeight: "800", color: "#0f1d14", margin: 0 }}>
@@ -3253,7 +3326,7 @@ export default function AdminDashboard({
                             <form onSubmit={handleUpdateKomoditasSubmit} style={{ backgroundColor: "#eff6ff", border: "1.5px solid #93c5fd", borderRadius: "18px", padding: "20px", marginBottom: "20px" }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
                                     <div style={{ fontWeight: "800", fontSize: "13.5px", color: "#1e3a8a" }}>
-                                        ï¸ Edit Data Komoditas: <span style={{ color: "#2563eb" }}>{editingKomoditas.nama_bahan}</span>
+                                        Edit Data Komoditas: <span style={{ color: "#2563eb" }}>{editingKomoditas.nama_bahan}</span>
                                     </div>
                                     <button
                                         type="button"
@@ -3507,6 +3580,108 @@ export default function AdminDashboard({
                                 style={{ padding: "10px 24px", borderRadius: "99px", border: "none", backgroundColor: "#2d6a4f", color: "#fff", fontWeight: "800", fontSize: "13px", cursor: "pointer" }}
                             >
                                 Selesai
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* MODAL KONFIRMASI IN-APP (PENGGANTI WINDOW.CONFIRM BROWSER) */}
+            {confirmModal && (
+                <div
+                    onClick={() => !isConfirming && setConfirmModal(null)}
+                    style={{
+                        position: "fixed",
+                        inset: 0,
+                        backgroundColor: "rgba(10, 33, 22, 0.55)",
+                        backdropFilter: "blur(4px)",
+                        WebkitBackdropFilter: "blur(4px)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        padding: "16px",
+                        zIndex: 99999
+                    }}
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                            backgroundColor: "#ffffff",
+                            borderRadius: "24px",
+                            padding: "24px",
+                            width: "100%",
+                            maxWidth: "400px",
+                            boxShadow: "0 20px 50px rgba(10, 33, 22, 0.28)",
+                            border: "1px solid #d2ded7",
+                            animation: "epanganCardPop 0.2s ease"
+                        }}
+                    >
+                        <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
+                            <div style={{
+                                width: "42px",
+                                height: "42px",
+                                borderRadius: "14px",
+                                backgroundColor: confirmModal.variant === "danger" ? "#fee2e2" : "#fef3c7",
+                                color: confirmModal.variant === "danger" ? "#dc2626" : "#d97706",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                flexShrink: 0
+                            }}>
+                                <AlertTriangle size={22} />
+                            </div>
+                            <h4 style={{ margin: 0, fontSize: "16px", fontWeight: "800", color: "#0f1d14", lineHeight: 1.3 }}>
+                                {confirmModal.title}
+                            </h4>
+                        </div>
+                        <p style={{ margin: "0 0 20px 0", fontSize: "13px", color: "#4e6754", fontWeight: "600", lineHeight: 1.55 }}>
+                            {confirmModal.message}
+                        </p>
+                        <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+                            <button
+                                type="button"
+                                disabled={isConfirming}
+                                onClick={() => setConfirmModal(null)}
+                                style={{
+                                    padding: "9px 18px",
+                                    borderRadius: "99px",
+                                    border: "1px solid #d2ded7",
+                                    backgroundColor: "#ffffff",
+                                    color: "#4e6754",
+                                    fontWeight: "700",
+                                    fontSize: "12.5px",
+                                    cursor: isConfirming ? "not-allowed" : "pointer"
+                                }}
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                disabled={isConfirming}
+                                onClick={async () => {
+                                    setIsConfirming(true);
+                                    try {
+                                        if (confirmModal.onConfirm) {
+                                            await confirmModal.onConfirm();
+                                        }
+                                    } finally {
+                                        setIsConfirming(false);
+                                        setConfirmModal(null);
+                                    }
+                                }}
+                                style={{
+                                    padding: "9px 20px",
+                                    borderRadius: "99px",
+                                    border: "none",
+                                    backgroundColor: confirmModal.variant === "danger" ? "#dc2626" : "#d97706",
+                                    color: "#ffffff",
+                                    fontWeight: "800",
+                                    fontSize: "12.5px",
+                                    cursor: isConfirming ? "not-allowed" : "pointer",
+                                    boxShadow: "0 4px 12px rgba(220, 38, 38, 0.22)"
+                                }}
+                            >
+                                {isConfirming ? "Memproses..." : (confirmModal.confirmLabel || "Ya, Lanjutkan")}
                             </button>
                         </div>
                     </div>

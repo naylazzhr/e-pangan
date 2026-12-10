@@ -686,50 +686,64 @@ export default function CariHarga({ setActivePage, setSelectedKios }) {
                         </div>
                       </div>
 
-                      <div style={{ borderTop: "1px solid #d8e2dc", paddingTop: "14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-                        <div>
-                          <div style={{ fontSize: "10.5px", color: "#4a6550", fontWeight: "800", letterSpacing: "0.04em" }}>
+                      <div
+                        className="ch-kios-card-footer"
+                        style={{
+                          borderTop: "1px solid #d8e2dc",
+                          paddingTop: "12px",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: "10px",
+                          flexWrap: "nowrap",
+                        }}
+                      >
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontSize: "10px", color: "#4a6550", fontWeight: "800", letterSpacing: "0.04em" }}>
                             {kios.harga_terkini || kios.harga ? "HARGA TERKINI" : "KATALOG"}
                           </div>
-                          <div style={{ fontSize: "1.2rem", fontWeight: "800", color: "#112216" }}>
+                          <div style={{ fontSize: "1.1rem", fontWeight: "800", color: "#112216" }}>
                             {kios.harga_terkini || kios.harga ? (
                               <>
                                 Rp {Number(kios.harga_terkini || kios.harga).toLocaleString("id-ID")}{" "}
-                                <span style={{ fontSize: "12px", color: "#4a6550", fontWeight: "600" }}>
+                                <span style={{ fontSize: "11.5px", color: "#4a6550", fontWeight: "600" }}>
                                   {kios.satuan ? `/${kios.satuan}` : "/kg"}
                                 </span>
                               </>
                             ) : (
                               <>
                                 {kios.total_katalog || 0}{" "}
-                                <span style={{ fontSize: "12px", color: "#4a6550", fontWeight: "600" }}>Item</span>
+                                <span style={{ fontSize: "11.5px", color: "#4a6550", fontWeight: "600" }}>Item</span>
                               </>
                             )}
                           </div>
-                          <div style={{ fontSize: "10.5px", color: "#2d6a4f", fontWeight: "700", marginTop: "3px", display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                          <div style={{ fontSize: "10px", color: "#2d6a4f", fontWeight: "700", marginTop: "3px", display: "flex", gap: "6px", flexWrap: "wrap" }}>
                             <span>● {kios.stok || "Stok Tersedia"}</span>
                             <span>• Update: {kios.updated_at ? new Date(kios.updated_at).toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : "Hari ini"}</span>
                           </div>
                         </div>
                         <button
                           onClick={() => handleDetailKios(kios)}
+                          className="ch-btn-detail-kios"
                           style={{
-                            display: "flex",
+                            display: "inline-flex",
                             alignItems: "center",
-                            gap: "8px",
+                            gap: "6px",
                             backgroundColor: "#1b4332",
                             color: "#ffffff",
                             border: "none",
-                            padding: "11px 22px",
+                            padding: "8px 14px",
                             borderRadius: "999px",
                             fontWeight: "700",
-                            fontSize: "13px",
+                            fontSize: "11.5px",
                             fontFamily: "inherit",
                             cursor: "pointer",
+                            whiteSpace: "nowrap",
+                            flexShrink: 0,
                           }}
                         >
                           <span>Detail Kios</span>
-                          <ArrowRight size={14} />
+                          <ArrowRight size={13} />
                         </button>
                       </div>
                     </div>

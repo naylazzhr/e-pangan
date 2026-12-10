@@ -1123,7 +1123,7 @@ export default function App() {
 
             <div className="grocery-footer-bottom">
               <div className="grocery-footer-bottom-container">
-                <span>© 2026 Pemerintah Kabupaten Lamongan — Dinas Ketahanan Pangan dan Pertanian. Hak Cipta Dilindungi.</span>
+                <span>© 2026 Pemerintah Kabupaten Lamongan - Dinas Ketahanan Pangan dan Pertanian. Hak Cipta Dilindungi.</span>
                 <span className="footer-verif-badge">Terverifikasi Live Database</span>
               </div>
             </div>

@@ -105,8 +105,6 @@ export default function Navbar({ activePage, setActivePage, showToast }) {
           <button
             className="mobile-hamburger-btn"
             style={{
-              marginLeft: "auto",
-              display: "flex",
               alignItems: "center",
               justifyContent: "center",
               width: "36px",

@@ -295,6 +295,9 @@ export default function KomparasiPasar() {
           padding: 14px 18px;
         }
         .kp-table th {
+          position: sticky;
+          top: 0;
+          z-index: 4;
           background: #f4f8f5;
           font-size: 11px;
           font-weight: 800;
@@ -302,6 +305,7 @@ export default function KomparasiPasar() {
           text-transform: uppercase;
           letter-spacing: 0.04em;
           border-bottom: 1px solid #d8e2dc;
+          box-shadow: inset 0 -1.5px 0 #d8e2dc;
           white-space: nowrap !important;
         }
         .kp-table td {
@@ -333,10 +337,13 @@ export default function KomparasiPasar() {
           box-shadow: 2px 0 6px -2px rgba(27,67,50,0.10);
         }
         .kp-table th.kp-sticky {
+          position: sticky;
+          top: 0;
+          left: 0;
           background: #f4f8f5 !important;
           border-right: 2px solid #d8e2dc;
-          z-index: 3;
-          box-shadow: 2px 0 6px -2px rgba(27,67,50,0.10);
+          z-index: 6;
+          box-shadow: 2px 0 6px -2px rgba(27,67,50,0.10), inset 0 -1.5px 0 #d8e2dc;
         }
         .kp-row:hover td.kp-sticky {
           background: #f4f8f5 !important;
@@ -355,7 +362,8 @@ export default function KomparasiPasar() {
           display: none;
         }
         .kp-table-scroll {
-          overflow-x: auto;
+          overflow: auto;
+          max-height: 70vh;
           -webkit-overflow-scrolling: touch;
         }
 
@@ -379,8 +387,13 @@ export default function KomparasiPasar() {
             box-shadow: 2px 0 6px -2px rgba(27,67,50,0.12) !important;
           }
           .kp-table th.kp-sticky {
+            top: 0 !important;
+            left: 0 !important;
             background: #f4f8f5 !important;
-            z-index: 3 !important;
+            z-index: 6 !important;
+          }
+          .kp-table-scroll {
+            max-height: 62vh !important;
           }
           .kp-row:hover td.kp-sticky {
             background: #f4f8f5 !important;
@@ -718,8 +731,8 @@ export default function KomparasiPasar() {
               <div
                 className="kp-table-scroll"
                 style={{
-                  overflowX: "auto",
-                  overflowY: "visible",
+                  overflow: "auto",
+                  maxHeight: "70vh",
                   WebkitOverflowScrolling: "touch",
                   width: "100%",
                   touchAction: "pan-x pan-y",
@@ -789,8 +802,8 @@ export default function KomparasiPasar() {
 
                             {activePasarList.map((p) => {
                               const price = prices[p];
-                              const isLow = row.termurah === p;
-                              const isHigh = row.termahal === p;
+                              const isLow = price != null && minVal > 0 && price === minVal && minVal < maxVal;
+                              const isHigh = price != null && maxVal > 0 && price === maxVal && minVal < maxVal;
                               return (
                                 <td
                                   key={p}
@@ -806,11 +819,6 @@ export default function KomparasiPasar() {
                                     <>
                                       <div>{formatRp(price)}</div>
                                       <PriceBar value={price} min={minVal} max={maxVal} isLow={isLow} isHigh={isHigh} />
-                                      {isLow && (
-                                        <span style={{ fontSize: "10px", color: "#2d6a4f", fontWeight: "800", letterSpacing: "0.04em" }}>
-                                          TERMURAH
-                                        </span>
-                                      )}
                                     </>
                                   )}
                                 </td>

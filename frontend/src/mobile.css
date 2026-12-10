@@ -454,16 +454,25 @@
   }
 
   /* Grid Produk Komoditas 2 Kolom Rapi di Layar HP */
+  .grocery-section,
   .grocery-products-section {
-    padding: 0.5rem 10px 1rem 10px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0.5rem 10px 1.75rem 10px !important;
   }
 
   .grocery-products-grid {
+    width: 100% !important;
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 8px !important;
+    box-sizing: border-box !important;
   }
 
   .grocery-product-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
     padding: 8px !important;
     border-radius: 12px !important;
     box-shadow: 0 2px 8px rgba(27, 67, 50, 0.04) !important;
@@ -550,7 +559,8 @@
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
   .grocery-bestsells-section {
-    padding: 0.75rem 10px 2.5rem 10px !important;
+    padding: 1.5rem 10px 2.5rem 10px !important;
+    margin-top: 0.5rem !important;
   }
 
   .grocery-bestsells-wrapper {
@@ -1144,12 +1154,12 @@
   }
 
   .dk-title {
-    font-size: 1.25rem !important;
+    font-size: 1.05rem !important;
     line-height: 1.25 !important;
   }
 
   .dk-hero {
-    padding: 12px 0 16px !important;
+    padding: 12px 0 14px !important;
     margin-bottom: 12px !important;
   }
 
@@ -1164,9 +1174,16 @@
   }
 
   .dk-btn-back {
-    padding: 5px 12px !important;
-    font-size: 11px !important;
-    gap: 5px !important;
+    padding: 5px 10px !important;
+    font-size: 10.5px !important;
+    gap: 4px !important;
+    white-space: nowrap !important;
+  }
+
+  .dk-update-badge {
+    font-size: 9.5px !important;
+    white-space: nowrap !important;
+    gap: 4px !important;
   }
 
   .dk-hero-grid {
@@ -1179,7 +1196,7 @@
     flex-direction: row !important;
     align-items: center !important;
     justify-content: space-between !important;
-    padding: 9px 14px !important;
+    padding: 8px 12px !important;
     border-radius: 12px !important;
     min-width: unset !important;
     width: 100% !important;
@@ -1188,7 +1205,7 @@
 
   .dk-stat-label {
     font-size: 9.5px !important;
-    margin-bottom: 2px !important;
+    margin-bottom: 1px !important;
   }
 
   .dk-stat-sublabel {
@@ -1199,7 +1216,7 @@
   }
 
   .dk-stat-value {
-    font-size: 1.25rem !important;
+    font-size: 1.05rem !important;
     font-weight: 800 !important;
   }
 
@@ -1209,8 +1226,8 @@
   }
 
   .dk-katalog-box {
-    padding: 14px 12px !important;
-    border-radius: 18px !important;
+    padding: 12px 12px !important;
+    border-radius: 16px !important;
   }
 
   .dk-katalog-header {
@@ -1219,12 +1236,12 @@
   }
 
   .dk-katalog-title {
-    font-size: 1.1rem !important;
+    font-size: 0.95rem !important;
     gap: 6px !important;
   }
 
   .dk-katalog-subtitle {
-    font-size: 11px !important;
+    font-size: 10.5px !important;
   }
 
   .dk-search-wrapper {
@@ -1233,7 +1250,7 @@
 
   .dk-search-input {
     padding: 7px 12px 7px 34px !important;
-    font-size: 12px !important;
+    font-size: 11.5px !important;
   }
 
   .dk-cat-wrapper {
@@ -1242,12 +1259,12 @@
     overflow-x: auto !important;
     -webkit-overflow-scrolling: touch !important;
     padding-bottom: 6px !important;
-    margin-bottom: 12px !important;
+    margin-bottom: 10px !important;
   }
 
   .dk-cat-btn {
-    padding: 5px 11px !important;
-    font-size: 11px !important;
+    padding: 4px 10px !important;
+    font-size: 10.5px !important;
     font-weight: 700 !important;
     white-space: nowrap !important;
     flex-shrink: 0 !important;
@@ -1255,17 +1272,37 @@
 
   .dk-product-grid {
     grid-template-columns: 1fr !important;
-    gap: 10px !important;
+    gap: 8px !important;
   }
 
   .dk-product-card {
-    padding: 12px 14px !important;
-    border-radius: 16px !important;
+    padding: 11px 12px !important;
+    border-radius: 14px !important;
+  }
+
+  .dk-product-title {
+    font-size: 12.5px !important;
+  }
+
+  .dk-product-price {
+    font-size: 1rem !important;
   }
 
   .dk-info-aside {
-    padding: 16px 14px !important;
-    border-radius: 18px !important;
+    padding: 14px 12px !important;
+    border-radius: 16px !important;
+  }
+
+  .dk-aside-title {
+    font-size: 13px !important;
+  }
+
+  .dk-info-label {
+    font-size: 9.5px !important;
+  }
+
+  .dk-info-value {
+    font-size: 11.5px !important;
   }
 }
 
@@ -1299,7 +1336,55 @@
 
   /* Content area padding */
   .admin-content-area {
-    padding: 10px 10px !important;
+    padding: 8px 8px !important;
+  }
+
+  /* Card NLP Audio Upload Lebih Ringkas & Rapi di HP */
+  .nlp-upload-card {
+    padding: 14px 12px !important;
+    border-radius: 16px !important;
+  }
+
+  .nlp-upload-card h3 {
+    font-size: 15px !important;
+    margin-bottom: 6px !important;
+  }
+
+  .nlp-upload-card p {
+    font-size: 11.5px !important;
+    line-height: 1.45 !important;
+  }
+
+  .nlp-result-box {
+    padding: 12px 10px !important;
+    border-radius: 14px !important;
+    margin-top: 14px !important;
+  }
+
+  .nlp-table-wrap {
+    margin-bottom: 12px !important;
+  }
+
+  .nlp-result-table {
+    font-size: 11px !important;
+  }
+
+  .nlp-result-table th,
+  .nlp-result-table td {
+    padding: 7px 8px !important;
+  }
+
+  .nlp-action-row {
+    padding-top: 12px !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+  }
+
+  .nlp-action-row button {
+    padding: 8px 14px !important;
+    font-size: 11.5px !important;
+    flex: 1 1 auto !important;
+    justify-content: center !important;
   }
 
   /* Topbar compact */

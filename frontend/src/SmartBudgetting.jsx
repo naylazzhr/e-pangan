@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { getKomoditas, getPasar, kalkulasiSmartBudgeting } from "./api";
+import { getKomoditas, getPasar, getKomparasiPasar } from "./api";
 import {
   ArrowLeft,
   RefreshCw,
@@ -88,9 +88,76 @@ function QtyControl({ qty, onMinus, onPlus, small }) {
   );
 }
 
+function buildRecommendedPackage(katalog, targetBudget, anggota = 4, hari = 7) {
+  if (!Array.isArray(katalog) || katalog.length === 0) return [];
+  const chosen = [];
+  const usedIds = new Set();
+
+  // Prioritas 1: Komoditas Pangan Pokok Utama dengan jumlah riil sesuai anggota keluarga & periode
+  // Minimal Beras 3kg, Telur 1kg, Minyak 1L; namun otomatis naik mengikuti kebutuhan (hitungQty)
+  // misal 20 orang x 7 hari -> Beras 21kg, Telur 4kg, Minyak 4L
+  const coreRules = [
+    {
+      match: (n) => n.includes("beras medium") || (n.includes("beras") && !n.includes("premium")),
+      fallback: (n) => n.includes("beras"),
+      minQty: 3,
+    },
+    {
+      match: (n) => n.includes("telur"),
+      fallback: (n) => n.includes("telur"),
+      minQty: 1,
+    },
+    {
+      match: (n) => n.includes("minyak goreng") || n.includes("minyakita"),
+      fallback: (n) => n.includes("minyak"),
+      minQty: 1,
+    },
+  ];
+
+  coreRules.forEach((rule) => {
+    const found =
+      katalog.find((u) => !usedIds.has(u.id) && rule.match(u.name.toLowerCase())) ||
+      katalog.find((u) => !usedIds.has(u.id) && rule.fallback(u.name.toLowerCase()));
+    if (found) {
+      usedIds.add(found.id);
+      const qtyByFamily = Math.max(rule.minQty, hitungQty(found.name, anggota, hari));
+      chosen.push({
+        ...found,
+        qty: qtyByFamily,
+        auto: true,
+      });
+    }
+  });
+
+  // Prioritas 2: Tambahkan komoditas bumbu, gula & pelengkap sesuai kebutuhan keluarga & sisa budget
+  let currentTotal = chosen.reduce((sum, it) => sum + it.qty * it.price, 0);
+  const secondaryKeywords = [
+    "gula", "bawang merah", "bawang putih", "cabai", "tomat",
+    "tempe", "tahu", "ayam", "ikan", "tepung", "garam", "jagung", "wortel", "kentang", "daging"
+  ];
+
+  for (const kw of secondaryKeywords) {
+    const sisa = targetBudget - currentTotal;
+    if (sisa <= 0) break;
+    const candidate = katalog.find(
+      (u) => !usedIds.has(u.id) && u.name.toLowerCase().includes(kw) && u.price > 0 && u.price <= sisa
+    );
+    if (candidate) {
+      const idealSec = hitungQty(candidate.name, anggota, hari);
+      const maxAffordable = Math.floor(sisa / candidate.price);
+      const qtyToAdd = Math.max(1, Math.min(idealSec, maxAffordable));
+      usedIds.add(candidate.id);
+      chosen.push({ ...candidate, qty: qtyToAdd, auto: true });
+      currentTotal += qtyToAdd * candidate.price;
+    }
+  }
+
+  return chosen;
+}
+
 export default function SmartBudgeting({ onBack, onNavigate }) {
-  const [budget, setBudget] = useState(300000);
-  const [budgetInput, setBudgetInput] = useState("300.000");
+  const [budget, setBudget] = useState(100000);
+  const [budgetInput, setBudgetInput] = useState("100.000");
   const [familyMembers, setFamilyMembers] = useState(4);
   const [familyInput, setFamilyInput] = useState("4");
   const [period, setPeriod] = useState("mingguan");
@@ -102,6 +169,8 @@ export default function SmartBudgeting({ onBack, onNavigate }) {
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [allKomoditasData, setAllKomoditasData] = useState([]);
+  const [komparasiData, setKomparasiData] = useState([]);
+  const [isManualCart, setIsManualCart] = useState(false);
 
   const handleBudgetChange = (valStr) => {
     // Biarkan pengguna menghapus kosong atau mengetik angka baru secara bebas
@@ -118,8 +187,8 @@ export default function SmartBudgeting({ onBack, onNavigate }) {
 
   const handleBudgetBlur = () => {
     if (budget === 0 || budgetInput.trim() === "") {
-      setBudget(300000);
-      setBudgetInput("300.000");
+      setBudget(100000);
+      setBudgetInput("100.000");
     }
   };
 
@@ -159,8 +228,8 @@ export default function SmartBudgeting({ onBack, onNavigate }) {
     let isMounted = true;
     setLoadingData(true);
 
-    Promise.all([getPasar().catch(() => null), getKomoditas().catch(() => null)])
-      .then(([pasarRes, komoditasRes]) => {
+    Promise.all([getPasar().catch(() => null), getKomoditas().catch(() => null), getKomparasiPasar().catch(() => null)])
+      .then(([pasarRes, komoditasRes, komparasiRes]) => {
         if (!isMounted) return;
 
         const rawPasar = pasarRes?.data || pasarRes?.pasar || [];
@@ -184,6 +253,10 @@ export default function SmartBudgeting({ onBack, onNavigate }) {
         if (Array.isArray(rawKomoditas) && rawKomoditas.length > 0) {
           setAllKomoditasData(rawKomoditas);
         }
+        const rawKomparasi = komparasiRes?.data || [];
+        if (Array.isArray(rawKomparasi) && rawKomparasi.length > 0) {
+          setKomparasiData(rawKomparasi);
+        }
       })
       .finally(() => {
         if (isMounted) setLoadingData(false);
@@ -195,68 +268,71 @@ export default function SmartBudgeting({ onBack, onNavigate }) {
   }, []);
 
   useEffect(() => {
-    if (!allKomoditasData || allKomoditasData.length === 0) return;
+    const sourceData = komparasiData.length > 0 ? komparasiData : allKomoditasData;
+    if (!sourceData || sourceData.length === 0) return;
     const currentPasarObj = pasarList.find((p) => p.id === selectedPasarId) || pasarList[0];
     const targetPasarName = currentPasarObj?.name || "";
 
-    let pasarItems = allKomoditasData.filter(
-      (item) =>
-        !targetPasarName || (item.lokasi && item.lokasi.toLowerCase().includes(targetPasarName.toLowerCase()))
-    );
-    if (pasarItems.length === 0) {
-      pasarItems = allKomoditasData;
-    }
-
+    // Gabungkan seluruh komoditas unik dari komparasi & master agar semua ~25 komoditas tampil
     const unique = [];
     const seen = new Set();
-    pasarItems.forEach((item, idx) => {
-      const namaBahan = item.nama_bahan || item.komoditas;
-      if (namaBahan && !seen.has(namaBahan)) {
-        seen.add(namaBahan);
-        unique.push({
-          id: String(item.id || idx + 1),
-          name: namaBahan,
-          price: item.harga || item.minPrice || 0,
-          unit: item.satuan || "kg",
-          category: (item.kategori || "BAHAN POKOK").toUpperCase(),
-        });
-      }
+
+    const addItem = (id, name, price, unit, category) => {
+      if (!name) return;
+      const key = name.trim().toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      unique.push({
+        id: String(id),
+        name: name.trim(),
+        price: Number(price || 0),
+        unit: unit || "kg",
+        category: (category || "BAHAN POKOK").toUpperCase(),
+      });
+    };
+
+    komparasiData.forEach((item, idx) => {
+      const pasarPrice = targetPasarName && item.prices ? item.prices[targetPasarName] : null;
+      addItem(
+        item.id || `komp-${idx}`,
+        item.komoditas,
+        pasarPrice ?? item.minPrice ?? 0,
+        item.satuan,
+        item.kategori
+      );
+    });
+
+    allKomoditasData.forEach((item, idx) => {
+      addItem(
+        item.id || `kom-${idx}`,
+        item.nama_bahan || item.komoditas,
+        item.harga || item.minPrice || 0,
+        item.satuan,
+        item.kategori
+      );
     });
 
     setKatalogList(unique);
 
     setItems((prevItems) => {
       if (prevItems.length === 0) {
-        const hari = periodMultiplier[period];
-        const dipilih = [];
-        KONSUMSI_PER_HARI.forEach((k) => {
-          if (dipilih.length >= 6) return;
-          const cocok = unique.find((u) => u.name.toLowerCase().includes(k.kata) && !dipilih.includes(u));
-          if (cocok) dipilih.push(cocok);
-        });
-        const awal = dipilih.length > 0 ? dipilih : unique.slice(0, 6);
-
-        return awal.map((k) => ({
-          ...k,
-          qty: hitungQty(k.name, familyMembers, hari),
-          auto: true,
-        }));
+        return buildRecommendedPackage(unique, budget, familyMembers, periodMultiplier[period]);
       }
       return prevItems.map((it) => {
         const match = unique.find((u) => u.name.toLowerCase() === it.name.toLowerCase());
         return match ? { ...it, price: match.price } : it;
       });
     });
-  }, [selectedPasarId, allKomoditasData, pasarList, familyMembers, period]);
+  }, [selectedPasarId, allKomoditasData, komparasiData, pasarList]);
 
   useEffect(() => {
+    if (isManualCart || katalogList.length === 0 || budget <= 0) return;
     const hari = periodMultiplier[period];
-    setItems((prev) =>
-      prev.map((it) => (it.auto ? { ...it, qty: hitungQty(it.name, familyMembers, hari) } : it))
-    );
-  }, [period, familyMembers]);
+    setItems(buildRecommendedPackage(katalogList, budget, familyMembers, hari));
+  }, [budget, period, familyMembers, katalogList, isManualCart]);
 
   const updateQty = (id, delta) => {
+    setIsManualCart(true);
     setItems((prev) =>
       prev.map((item) =>
         item.id === id ? { ...item, qty: Math.max(1, item.qty + delta), auto: false } : item
@@ -264,9 +340,13 @@ export default function SmartBudgeting({ onBack, onNavigate }) {
     );
   };
 
-  const removeItem = (id) => setItems((prev) => prev.filter((item) => item.id !== id));
+  const removeItem = (id) => {
+    setIsManualCart(true);
+    setItems((prev) => prev.filter((item) => item.id !== id));
+  };
 
   const addFromKatalog = (katalogItem) => {
+    setIsManualCart(true);
     const exists = items.find((i) => i.id === katalogItem.id);
     if (exists) {
       updateQty(katalogItem.id, 1);
@@ -325,27 +405,14 @@ export default function SmartBudgeting({ onBack, onNavigate }) {
     );
   };
 
-  const handleOptimasiOtomatis = async () => {
+  const handleOptimasiOtomatis = () => {
     setIsOptimizing(true);
+    setIsManualCart(false);
     try {
-      const activeP = pasarList.find((p) => p.id === selectedPasarId);
-      const res = await kalkulasiSmartBudgeting({
-        budget,
-        lokasi_pasar: activeP ? activeP.name : "",
-      });
-      const paket = res?.rekomendasi_paket || res?.data || [];
-      if (Array.isArray(paket) && paket.length > 0) {
-        const paketItems = paket.map((r, idx) => ({
-          id: String(r.id || idx + 1),
-          name: r.nama_bahan || r.komoditas,
-          price: r.harga || r.minPrice || 10000,
-          unit: r.satuan || "kg",
-          qty: 1,
-        }));
-        setItems(paketItems);
+      const paket = buildRecommendedPackage(katalogList, budget, familyMembers, periodMultiplier[period]);
+      if (paket.length > 0) {
+        setItems(paket);
       }
-    } catch (e) {
-      console.warn("Optimasi backend error:", e);
     } finally {
       setIsOptimizing(false);
     }
@@ -847,11 +914,13 @@ export default function SmartBudgeting({ onBack, onNavigate }) {
                   </button>
                   <button
                     onClick={() => {
-                      setBudget(600000);
-                      setBudgetInput("600.000");
-                      setPeriod("bulanan");
+                      setIsManualCart(false);
+                      setBudget(100000);
+                      setBudgetInput("100.000");
+                      setPeriod("mingguan");
                       setFamilyMembers(4);
                       setFamilyInput("4");
+                      setItems(buildRecommendedPackage(katalogList, 100000, 4, 7));
                     }}
                     style={{ background: "none", border: "none", color: "#4a6550", fontSize: "13px", cursor: "pointer", fontWeight: "700", display: "flex", alignItems: "center", gap: "4px", fontFamily: "inherit" }}
                   >
@@ -878,7 +947,7 @@ export default function SmartBudgeting({ onBack, onNavigate }) {
               </div>
 
               <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "22px" }}>
-                {[200000, 400000, 600000, 850000, 1200000].map((val) => (
+                {[100000, 200000, 400000, 600000, 850000].map((val) => (
                   <button
                     key={val}
                     type="button"

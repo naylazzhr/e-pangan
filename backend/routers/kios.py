@@ -283,20 +283,44 @@ def tambah_komoditas_katalog(
     if not kios:
         raise HTTPException(status_code=404, detail="Data Kios tidak ditemukan")
 
+    nama_komoditas_clean = item.nama_bahan.strip()
     new_komoditas = models.Komoditas(
         kios_id=kios_id,
-        nama_bahan=item.nama_bahan.strip(),
+        nama_bahan=nama_komoditas_clean,
         harga=item.harga,
+        het=item.harga,
         satuan=item.satuan.strip() if item.satuan else "kg",
         status_label=item.status_label.strip() if item.status_label else "Stabil",
         varian_keterangan=item.varian_keterangan.strip() if item.varian_keterangan else "-",
+        kualitas_mutu=item.varian_keterangan.strip() if item.varian_keterangan else "Standar Pasar",
         stok_fisik=item.stok_fisik.strip() if item.stok_fisik else "Tersedia",
         kategori=item.kategori.strip() if item.kategori else "Kebutuhan Pokok",
         lokasi=kios.lokasi_pasar,
+        is_active=True,
         created_at=datetime.now(),
         updated_at=datetime.now()
     )
     db.add(new_komoditas)
+
+    # Sinkronkan juga ke KiosHarga agar terhubung di Cari Harga & Komparasi Pasar
+    kh_existing = db.query(models.KiosHarga).filter(
+        models.KiosHarga.nama_komoditas.ilike(nama_komoditas_clean),
+        models.KiosHarga.nama_kios.ilike(kios.nama_kios),
+        models.KiosHarga.nama_pasar.ilike(kios.lokasi_pasar)
+    ).first()
+    if kh_existing:
+        kh_existing.harga_terkini = item.harga
+    else:
+        db.add(models.KiosHarga(
+            nama_kios=kios.nama_kios,
+            nama_pasar=kios.lokasi_pasar or "Pasar Babat",
+            nama_komoditas=nama_komoditas_clean,
+            harga_terkini=item.harga,
+            satuan=item.satuan.strip() if item.satuan else "kg",
+            harga_het=item.harga,
+            status_het_label="Sesuai HET",
+        ))
+
     kios.updated_at = datetime.now()
     db.commit()
     db.refresh(new_komoditas)

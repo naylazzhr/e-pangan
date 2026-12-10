@@ -297,7 +297,7 @@ export default function DetailKios({ kios, onBack }) {
           border-color: #b7efc5;
         }
         .dk-title {
-          font-size: clamp(1.3rem, 3.5vw, 2.1rem);
+          font-size: clamp(1.2rem, 2.6vw, 1.75rem);
           font-weight: 800;
           margin: 0;
           letter-spacing: -0.02em;
@@ -307,17 +307,56 @@ export default function DetailKios({ kios, onBack }) {
         .dk-btn-back {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
+          gap: 6px;
           background-color: #ffffff;
           border: 1px solid #cfe3d6;
-          padding: 7px 16px;
+          padding: 7px 14px;
           border-radius: 999px;
           font-weight: 700;
-          font-size: 12.5px;
+          font-size: 12px;
           font-family: inherit;
           cursor: pointer;
           color: #1b4332;
+          white-space: nowrap;
           transition: background 0.15s;
+        }
+        .dk-product-title {
+          margin: 0 0 3px 0;
+          color: #0f1d14;
+          font-size: 14px;
+          font-weight: 800;
+          line-height: 1.3;
+        }
+        .dk-product-price {
+          font-size: 1.15rem;
+          font-weight: 900;
+          color: #16402b;
+        }
+        .dk-aside-title {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-weight: 800;
+          font-size: 14px;
+          padding-bottom: 12px;
+          border-bottom: 1.5px solid #d8e2dc;
+          margin-bottom: 6px;
+          color: #0f2419;
+        }
+        .dk-info-label {
+          font-size: 10px;
+          font-weight: 800;
+          color: #4a6550;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+          margin-bottom: 2px;
+        }
+        .dk-info-value {
+          font-size: 12.5px;
+          font-weight: 700;
+          color: #112216;
+          line-height: 1.4;
+          word-break: break-word;
         }
         .dk-btn-back:hover {
           background-color: #f2f7f4;
@@ -375,19 +414,24 @@ export default function DetailKios({ kios, onBack }) {
             margin-bottom: 10px !important;
           }
           .dk-btn-back {
-            padding: 5px 12px !important;
-            font-size: 11px !important;
-            gap: 5px !important;
+            padding: 5px 10px !important;
+            font-size: 10.5px !important;
+            gap: 4px !important;
+          }
+          .dk-update-badge {
+            font-size: 9.5px !important;
+            white-space: nowrap !important;
+            gap: 4px !important;
           }
           .dk-title {
-            font-size: 1.25rem !important;
-            line-height: 1.2 !important;
+            font-size: 1.05rem !important;
+            line-height: 1.25 !important;
           }
           .dk-stat-card {
             flex-direction: row !important;
             align-items: center !important;
             justify-content: space-between !important;
-            padding: 9px 14px !important;
+            padding: 8px 12px !important;
             border-radius: 12px !important;
             min-width: unset !important;
             width: 100% !important;
@@ -395,7 +439,7 @@ export default function DetailKios({ kios, onBack }) {
           }
           .dk-stat-label {
             font-size: 9.5px !important;
-            margin-bottom: 2px !important;
+            margin-bottom: 1px !important;
           }
           .dk-stat-sublabel {
             display: block !important;
@@ -404,50 +448,65 @@ export default function DetailKios({ kios, onBack }) {
             font-weight: 500 !important;
           }
           .dk-stat-value {
-            font-size: 1.25rem !important;
+            font-size: 1.05rem !important;
           }
           .dk-katalog-box {
-            padding: 14px 12px !important;
-            border-radius: 18px !important;
+            padding: 12px 12px !important;
+            border-radius: 16px !important;
           }
           .dk-katalog-header {
             margin-bottom: 10px !important;
             gap: 8px !important;
           }
           .dk-katalog-title {
-            font-size: 1.1rem !important;
+            font-size: 0.95rem !important;
             gap: 6px !important;
           }
           .dk-katalog-subtitle {
-            font-size: 11px !important;
+            font-size: 10.5px !important;
           }
           .dk-search-wrapper {
             max-width: 100% !important;
           }
           .dk-search-input {
             padding: 7px 12px 7px 34px !important;
-            font-size: 12px !important;
+            font-size: 11.5px !important;
           }
           .dk-cat-wrapper {
             gap: 5px !important;
             padding-bottom: 6px !important;
-            margin-bottom: 12px !important;
+            margin-bottom: 10px !important;
           }
           .dk-cat-btn {
-            padding: 5px 11px !important;
-            font-size: 11px !important;
+            padding: 4px 10px !important;
+            font-size: 10.5px !important;
           }
           .dk-product-grid {
             grid-template-columns: 1fr !important;
-            gap: 10px !important;
+            gap: 8px !important;
           }
           .dk-product-card {
-            padding: 12px 14px !important;
-            border-radius: 16px !important;
+            padding: 11px 12px !important;
+            border-radius: 14px !important;
+          }
+          .dk-product-title {
+            font-size: 12.5px !important;
+          }
+          .dk-product-price {
+            font-size: 1rem !important;
           }
           .dk-info-aside {
-            padding: 16px 14px !important;
-            border-radius: 18px !important;
+            padding: 14px 12px !important;
+            border-radius: 16px !important;
+          }
+          .dk-aside-title {
+            font-size: 13px !important;
+          }
+          .dk-info-label {
+            font-size: 9.5px !important;
+          }
+          .dk-info-value {
+            font-size: 11.5px !important;
           }
         }
       `}</style>
@@ -457,12 +516,12 @@ export default function DetailKios({ kios, onBack }) {
         <div className="dk-container">
           <div className="dk-topbar">
             <button onClick={onBack} className="dk-btn-back">
-              <ArrowLeft size={15} /> Kembali ke Direktori
+              <ArrowLeft size={14} /> Kembali ke Direktori
             </button>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-              <span style={{ fontSize: "11.5px", color: "#4a6550", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "5px" }}>
-                <Clock size={12} color="#2d6a4f" />
-                Update: <strong style={{ color: "#112216" }}>{dataKios.terakhirDiupdate}</strong>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", minWidth: 0 }}>
+              <span className="dk-update-badge" style={{ fontSize: "11px", color: "#4a6550", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "4px", whiteSpace: "nowrap" }}>
+                <Clock size={11} color="#2d6a4f" style={{ flexShrink: 0 }} />
+                <span>Update: <strong style={{ color: "#112216" }}>{dataKios.terakhirDiupdate}</strong></span>
               </span>
             </div>
           </div>
@@ -591,17 +650,17 @@ export default function DetailKios({ kios, onBack }) {
                 return (
                   <div key={item.id_komoditas || idx} className="dk-product-card">
                     <div>
-                      {/* Baris Atas: Emoji Icon & Badge Stok */}
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px", gap: "8px" }}>
-                        <span style={{ fontSize: "1.8rem", backgroundColor: "#f4f8f5", padding: "6px 10px", borderRadius: "14px", border: "1px solid #e2eee6" }}>
-                          {item.image || "📦"}
-                        </span>
-                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "4px" }}>
+                      {/* Baris Atas: Nama Komoditas & Badge Stok (Tanpa Icon Komoditas) */}
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px", gap: "8px" }}>
+                        <h4 className="dk-product-title">
+                          {item.nama_bahan}
+                        </h4>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "3px", flexShrink: 0 }}>
                           <span
                             style={{
-                              fontSize: "11px",
+                              fontSize: "10px",
                               fontWeight: "800",
-                              padding: "3px 9px",
+                              padding: "2px 8px",
                               borderRadius: "999px",
                               backgroundColor: stokBadge.bg,
                               color: stokBadge.color,
@@ -612,36 +671,32 @@ export default function DetailKios({ kios, onBack }) {
                             ● {item.stok_fisik || "Tersedia"}
                           </span>
                           {item.status_label && (
-                            <span style={{ fontSize: "10.5px", color: "#2d6a4f", fontWeight: "700" }}>
+                            <span style={{ fontSize: "9.5px", color: "#2d6a4f", fontWeight: "700" }}>
                               {item.status_label}
                             </span>
                           )}
                         </div>
                       </div>
 
-                      {/* Nama & Keterangan Mutu */}
-                      <h4 style={{ margin: "0 0 4px 0", color: "#0f1d14", fontSize: "15px", fontWeight: "800", lineHeight: "1.3" }}>
-                        {item.nama_bahan}
-                      </h4>
-                      <div style={{ fontSize: "12px", color: "#4e6754", fontWeight: "600", marginBottom: "4px" }}>
+                      <div style={{ fontSize: "11px", color: "#4e6754", fontWeight: "600", marginBottom: "3px" }}>
                         {item.varian_keterangan}
                       </div>
-                      <div style={{ fontSize: "11px", color: "#6b7280", display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                        <Tag size={11} color="#2d6a4f" /> {item.kategori}
+                      <div style={{ fontSize: "10.5px", color: "#6b7280", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                        <Tag size={10} color="#2d6a4f" /> {item.kategori}
                       </div>
                     </div>
 
                     {/* Baris Harga & Satuan yang Jelas */}
-                    <div style={{ marginTop: "14px", paddingTop: "12px", borderTop: "1px dashed #e1ebe4", display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                    <div style={{ marginTop: "10px", paddingTop: "9px", borderTop: "1px dashed #e1ebe4", display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                       <div>
-                        <span style={{ fontSize: "1.25rem", fontWeight: "900", color: "#16402b" }}>
+                        <span className="dk-product-price">
                           Rp {Number(item.harga || 0).toLocaleString("id-ID")}
                         </span>
-                        <span style={{ fontSize: "12px", fontWeight: "700", color: "#4a6550", marginLeft: "4px" }}>
+                        <span style={{ fontSize: "11px", fontWeight: "700", color: "#4a6550", marginLeft: "3px" }}>
                           /{item.satuan}
                         </span>
                       </div>
-                      <span style={{ fontSize: "10.5px", color: "#6b7280", fontWeight: "600" }}>
+                      <span style={{ fontSize: "10px", color: "#6b7280", fontWeight: "600" }}>
                         Update {item.updated_at ? item.updated_at.split(",")[0] : "harian"}
                       </span>
                     </div>
@@ -653,20 +708,8 @@ export default function DetailKios({ kios, onBack }) {
 
           {/* INFORMASI KIOS */}
           <aside className="dk-info-aside">
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                fontWeight: "800",
-                fontSize: "15px",
-                paddingBottom: "14px",
-                borderBottom: "1.5px solid #d8e2dc",
-                marginBottom: "8px",
-                color: "#0f2419",
-              }}
-            >
-              <FileText size={17} color="#2d6a4f" />
+            <div className="dk-aside-title">
+              <FileText size={16} color="#2d6a4f" />
               <span>Profil Lengkap Kios</span>
             </div>
 
@@ -677,16 +720,16 @@ export default function DetailKios({ kios, onBack }) {
                   key={row.label}
                   style={{
                     display: "flex",
-                    gap: "12px",
+                    gap: "10px",
                     alignItems: "flex-start",
-                    padding: "12px 0",
+                    padding: "10px 0",
                     borderBottom: i === infoRows.length - 1 ? "none" : "1px solid #eef2ef",
                   }}
                 >
                   <div
                     style={{
-                      width: "32px",
-                      height: "32px",
+                      width: "28px",
+                      height: "28px",
                       borderRadius: "50%",
                       backgroundColor: "#e2f5ea",
                       display: "flex",
@@ -695,13 +738,13 @@ export default function DetailKios({ kios, onBack }) {
                       flexShrink: 0,
                     }}
                   >
-                    <Icon size={14} color="#2d6a4f" />
+                    <Icon size={13} color="#2d6a4f" />
                   </div>
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: "10.5px", fontWeight: "800", color: "#4a6550", letterSpacing: "0.04em", textTransform: "uppercase", marginBottom: "2px" }}>
+                    <div className="dk-info-label">
                       {row.label}
                     </div>
-                    <div style={{ fontSize: "13px", fontWeight: "700", color: "#112216", lineHeight: 1.45, wordBreak: "break-word" }}>
+                    <div className="dk-info-value">
                       {row.value}
                     </div>
                   </div>

@@ -149,8 +149,20 @@ def get_semua_komoditas(
         query = query.filter(models.Komoditas.kategori == kategori)
     if lokasi:
         query = query.filter(models.Komoditas.lokasi.ilike(f"%{lokasi}%"))
-    data = query.all()
-    return {"status": "success", "total_data": len(data), "data": data}
+    data = query.order_by(models.Komoditas.id.asc()).all()
+
+    # Deduplikasi untuk katalog beranda: setiap nama komoditas cukup tampil 1 kali sebagai perwakilan
+    # (detail per kios tetap tersimpan di tabel Komoditas masing-masing kios_id untuk halaman Detail Kios)
+    dedup_map = {}
+    for row in data:
+        key = (row.nama_bahan or "").strip().lower()
+        if not key:
+            continue
+        if key not in dedup_map:
+            dedup_map[key] = row
+
+    unique_data = list(dedup_map.values())
+    return {"status": "success", "total_data": len(unique_data), "data": unique_data}
 
 
 # ==============================================================================

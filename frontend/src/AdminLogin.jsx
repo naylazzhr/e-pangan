@@ -392,119 +392,120 @@ export default function AdminLogin({ setActivePage, showToast }) {
 
                 @media (max-width: 768px) {
                     .epangan-login-page {
-                        padding: 16px 10px;
+                        padding: 24px 16px;
                     }
                     .epangan-stepped-card-container {
-                        max-width: 270px;
-                        margin-top: 12px;
+                        max-width: 360px;
+                        width: 100%;
+                        margin-top: 26px;
                     }
                     .epangan-floating-avatar {
-                        width: 48px;
-                        height: 48px;
-                        top: -24px;
-                        border-width: 2.5px;
+                        width: 70px;
+                        height: 70px;
+                        top: -35px;
+                        border-width: 3px;
                     }
                     .epangan-floating-avatar svg {
-                        width: 20px !important;
-                        height: 20px !important;
+                        width: 28px !important;
+                        height: 28px !important;
                     }
                     .epangan-form-card {
-                        border-radius: 18px;
-                        padding: 28px 14px 12px 14px;
+                        border-radius: 26px;
+                        padding: 48px 22px 22px 22px;
                     }
                     .epangan-card-title {
-                        font-size: 13.5px !important;
-                        margin-bottom: 2px;
+                        font-size: 18px !important;
+                        margin-bottom: 4px;
                     }
                     .epangan-card-subtitle {
-                        font-size: 9.5px !important;
-                        margin-bottom: 10px;
+                        font-size: 12px !important;
+                        margin-bottom: 18px;
                     }
                     .epangan-input-box {
-                        height: 36px;
-                        border-radius: 8px;
-                        margin-bottom: 8px;
+                        height: 46px;
+                        border-radius: 12px;
+                        margin-bottom: 12px;
                     }
                     .epangan-input-icon-slot {
-                        width: 34px;
+                        width: 44px;
                     }
                     .epangan-input-icon-slot svg {
-                        width: 13px !important;
-                        height: 13px !important;
+                        width: 17px !important;
+                        height: 17px !important;
                     }
                     .epangan-input-field {
-                        font-size: 11px !important;
-                        padding: 0 8px;
+                        font-size: 13.5px !important;
+                        padding: 0 12px;
                     }
                     .epangan-eye-btn {
-                        padding: 0 8px;
+                        padding: 0 12px;
                     }
                     .epangan-eye-btn svg {
-                        width: 13px !important;
-                        height: 13px !important;
+                        width: 17px !important;
+                        height: 17px !important;
                     }
                     .epangan-meta-row {
-                        margin: 2px 0 8px 0;
-                        font-size: 9.5px;
+                        margin: 4px 0 14px 0;
+                        font-size: 12px;
                     }
                     .epangan-custom-checkbox {
-                        width: 13px;
-                        height: 13px;
+                        width: 15px;
+                        height: 15px;
                     }
                     .epangan-card-footer-badge {
-                        margin-top: 8px;
-                        padding: 4px 7px;
-                        font-size: 8.5px;
-                        line-height: 1.25;
+                        margin-top: 10px;
+                        padding: 8px 10px;
+                        font-size: 11px;
+                        line-height: 1.35;
                     }
                     .epangan-card-footer-badge svg {
-                        width: 12px !important;
-                        height: 12px !important;
-                    }
-                    .epangan-stepped-btn {
-                        width: 70%;
-                        height: 34px;
-                        font-size: 10.5px !important;
-                        letter-spacing: 0.08em;
-                        border-bottom-left-radius: 14px;
-                        border-bottom-right-radius: 14px;
-                    }
-                    .epangan-back-btn {
-                        top: 12px;
-                        left: 12px;
-                        width: 32px;
-                        height: 32px;
-                        border-radius: 10px;
-                    }
-                    .epangan-back-btn svg {
                         width: 15px !important;
                         height: 15px !important;
                     }
+                    .epangan-stepped-btn {
+                        width: 74%;
+                        height: 46px;
+                        font-size: 13.5px !important;
+                        letter-spacing: 0.1em;
+                        border-bottom-left-radius: 18px;
+                        border-bottom-right-radius: 18px;
+                    }
+                    .epangan-back-btn {
+                        top: 16px;
+                        left: 16px;
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 12px;
+                    }
+                    .epangan-back-btn svg {
+                        width: 18px !important;
+                        height: 18px !important;
+                    }
                     .epangan-bottom-credit {
-                        margin-top: 14px;
-                        font-size: 9.5px;
+                        margin-top: 24px;
+                        font-size: 11.5px;
                     }
                     .epangan-glow-1 {
-                        width: 180px;
-                        height: 180px;
+                        width: 240px;
+                        height: 240px;
                     }
                     .epangan-glow-2 {
-                        width: 200px;
-                        height: 200px;
+                        width: 260px;
+                        height: 260px;
                     }
                 }
                 @media (max-width: 480px) {
                     .epangan-stepped-card-container {
-                        max-width: 250px;
+                        max-width: 340px;
                     }
                     .epangan-form-card {
-                        padding: 26px 12px 10px 12px;
-                        border-radius: 16px;
+                        padding: 46px 18px 20px 18px;
+                        border-radius: 24px;
                     }
                     .epangan-stepped-btn {
-                        width: 72%;
-                        height: 32px;
-                        font-size: 10px !important;
+                        width: 76%;
+                        height: 44px;
+                        font-size: 13px !important;
                     }
                 }
             `}</style>

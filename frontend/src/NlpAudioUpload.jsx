@@ -1,28 +1,9 @@
-import React, { useState, useRef, useEffect, useMemo } from "react";
-import { CloudUpload, Music, CheckCircle2, Loader2, AlertCircle, Volume2, Sparkles, SlidersHorizontal, Mic, MicOff, Send } from "lucide-react";
+import React, { useState, useRef, useEffect } from "react";
+import { CloudUpload, Music, CheckCircle2, Loader2, AlertCircle, AlertTriangle, Volume2, Sparkles, SlidersHorizontal } from "lucide-react";
 
-export default function NlpAudioUpload({ onSuccessSave, showToast, onNavigateTab, kiosList = [] }) {
+export default function NlpAudioUpload({ onSuccessSave, showToast, onNavigateTab }) {
     const [selectedFile, setSelectedFile] = useState(null);
-    const [selectedPasar, setSelectedPasar] = useState("Pasar Babat");
-    const [selectedKios, setSelectedKios] = useState("");
     const [isLoading, setIsLoading] = useState(false);
-
-    const filteredKiosList = useMemo(() => {
-        return (kiosList || []).filter((k) =>
-            (k.lokasi_pasar || "").toLowerCase().includes(selectedPasar.toLowerCase())
-        );
-    }, [kiosList, selectedPasar]);
-
-    useEffect(() => {
-        if (filteredKiosList.length > 0) {
-            const exists = filteredKiosList.some((k) => k.nama_kios === selectedKios);
-            if (!exists) {
-                setSelectedKios(filteredKiosList[0].nama_kios);
-            }
-        } else {
-            setSelectedKios(`Kios Umum ${selectedPasar}`);
-        }
-    }, [filteredKiosList, selectedKios, selectedPasar]);
     const [isSaving, setIsSaving] = useState(false);
     const [isSaved, setIsSaved] = useState(false);
     const [nlpResult, setNlpResult] = useState(null);
@@ -122,9 +103,6 @@ export default function NlpAudioUpload({ onSuccessSave, showToast, onNavigateTab
                 },
                 body: JSON.stringify({
                     transcript: liveTranscript,
-                    default_pasar: selectedPasar,
-                    pasar: selectedPasar,
-                    kios: "Kios Pasar " + selectedPasar,
                     simpan_langsung: false, // Hanya analisa dan ekstraksi terlebih dahulu
                 }),
             });
@@ -164,13 +142,14 @@ export default function NlpAudioUpload({ onSuccessSave, showToast, onNavigateTab
 
     const validateAndSetFile = (file) => {
         if (!file) return;
-        if (file.type.startsWith("audio/") || /\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(file.name)) {
+        const allowedRegex = /\.(mp3|wav|m4a|m4b|ogg|oga|opus|aac|flac|webm|mp4|mpeg|mpga|3gp|amr|wma|caf|aiff|aif)$/i;
+        if (file.type.startsWith("audio/") || file.type.startsWith("video/") || allowedRegex.test(file.name)) {
             setSelectedFile(file);
             setErrorMsg("");
             setNlpResult(null);
             setIsSaved(false);
         } else {
-            const err = "Format file tidak didukung! Harap unggah file berkas audio (.mp3, .wav, .m4a, dll).";
+            const err = "Format file tidak didukung! Harap unggah file rekaman suara (.aac, .mp3, .wav, .m4a, .ogg, .flac, .webm, .3gp, .amr, dll).";
             setErrorMsg(err);
             if (showToast) showToast(err, "error");
             setSelectedFile(null);
@@ -200,10 +179,6 @@ export default function NlpAudioUpload({ onSuccessSave, showToast, onNavigateTab
 
         const formData = new FormData();
         formData.append("file", selectedFile);
-        formData.append("default_pasar", selectedPasar);
-        if (selectedKios) {
-            formData.append("default_kios", selectedKios);
-        }
 
         try {
             const token = localStorage.getItem("epangan_token");
@@ -237,8 +212,8 @@ export default function NlpAudioUpload({ onSuccessSave, showToast, onNavigateTab
         try {
             const token = localStorage.getItem("epangan_token");
             const transcriptText = nlpResult.transkrip_terproses || nlpResult.transcript || nlpResult.transkrip || "";
-            const targetPasar = selectedPasar || nlpResult.pasar || "Pasar Babat";
-            const targetKios = selectedKios || nlpResult.kios || "Kios Bu Siti";
+            const targetPasar = nlpResult.pasar || "Pasar Babat";
+            const targetKios = nlpResult.kios || "Kios Bu Siti";
 
             const response = await fetch(BACKEND_SAVE_URL, {
                 method: "POST",
@@ -297,133 +272,19 @@ export default function NlpAudioUpload({ onSuccessSave, showToast, onNavigateTab
                 </span>
             </div>
 
-            <div style={{ marginBottom: "28px" }}>
+            <div style={{ marginBottom: "22px" }}>
                 <h3 style={{ fontSize: "20px", fontWeight: "800", color: "#0f1d14", margin: "0 0 10px 0" }}>
                     Unggah Berkas Rekaman Suara Pasar
                 </h3>
                 <p style={{ fontSize: "13.5px", color: "#4e6754", margin: 0, fontWeight: "600", lineHeight: "1.7" }}>
-                    Unggah file rekaman percakapan (.mp3, .wav, .m4a). Dilengkapi fitur <strong>Noise Reduction</strong> untuk menyaring derau keramaian pasar serta <strong>Pre-processing Teks</strong> otomatis untuk mendeteksi harga dan komoditas secara akurat.
+                    Unggah file rekaman percakapan (.aac, .mp3, .wav, .m4a, .ogg, .flac, .webm, .3gp). Nama pasar, kios, komoditas, dan harga akan <strong>dideteksi otomatis dari rekaman suara</strong> dengan <strong>Noise Reduction</strong> &amp; <strong>Pre-processing Teks</strong>.
                 </p>
-            </div>
-
-            {/* Pilihan Titik Pasar & Kios Rujukan Pemantauan */}
-            <div style={{
-                backgroundColor: "#f4f8f5",
-                border: "1px solid #b7efc5",
-                borderRadius: "20px",
-                padding: "20px 24px",
-                marginBottom: "24px",
-                display: "flex",
-                flexDirection: "column",
-                gap: "16px"
-            }}>
-                {/* Pilihan 1: Pasar */}
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
-                    <div style={{ flex: "1 1 240px" }}>
-                        <label style={{ display: "block", fontSize: "13px", fontWeight: "800", color: "#1b4332", marginBottom: "4px" }}>
-                            Titik Pasar Pemantauan (Pilihan Awal):
-                        </label>
-                        <span style={{ fontSize: "12px", color: "#4e6754", fontWeight: "600" }}>
-                            Pilih pasar tempat Anda menyurvei agar hasil transkrip langsung tertuju ke pasar yang benar.
-                        </span>
-                    </div>
-                    <select
-                        value={selectedPasar}
-                        onChange={(e) => {
-                            const val = e.target.value;
-                            setSelectedPasar(val);
-                            const matchingKios = (kiosList || []).filter((k) =>
-                                (k.lokasi_pasar || "").toLowerCase().includes(val.toLowerCase())
-                            );
-                            const nextKios = matchingKios.length > 0 ? matchingKios[0].nama_kios : "";
-                            setSelectedKios(nextKios);
-                            if (nlpResult) {
-                                setNlpResult(prev => ({
-                                    ...prev,
-                                    pasar: val,
-                                    kios: nextKios || prev.kios,
-                                    items: (prev.items || []).map(it => ({ ...it, pasar: val, kios: nextKios || it.kios }))
-                                }));
-                            }
-                        }}
-                        style={{
-                            padding: "10px 18px",
-                            borderRadius: "14px",
-                            border: "1.5px solid #2d6a4f",
-                            backgroundColor: "#ffffff",
-                            color: "#1b4332",
-                            fontSize: "13px",
-                            fontWeight: "800",
-                            outline: "none",
-                            cursor: "pointer",
-                            minWidth: "210px",
-                            boxShadow: "0 2px 8px rgba(45,106,79,0.08)"
-                        }}
-                    >
-                        {PASAR_OPTIONS.map((p) => (
-                            <option key={p} value={p}>{p}</option>
-                        ))}
-                    </select>
-                </div>
-
-                <div style={{ height: "1px", backgroundColor: "#dcebe0" }} />
-
-                {/* Pilihan 2: Kios di Pasar Terpilih */}
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
-                    <div style={{ flex: "1 1 240px" }}>
-                        <label style={{ display: "block", fontSize: "13px", fontWeight: "800", color: "#1b4332", marginBottom: "4px" }}>
-                            Target Kios Pemantauan:
-                        </label>
-                        <span style={{ fontSize: "12px", color: "#4e6754", fontWeight: "600" }}>
-                            Pilih kios tujuan pada {selectedPasar} agar data survei masuk ke kios yang sesuai di database.
-                        </span>
-                    </div>
-                    <select
-                        value={selectedKios}
-                        onChange={(e) => {
-                            const val = e.target.value;
-                            setSelectedKios(val);
-                            if (nlpResult) {
-                                setNlpResult(prev => ({
-                                    ...prev,
-                                    kios: val,
-                                    items: (prev.items || []).map(it => ({ ...it, kios: val }))
-                                }));
-                            }
-                        }}
-                        style={{
-                            padding: "10px 18px",
-                            borderRadius: "14px",
-                            border: "1.5px solid #2d6a4f",
-                            backgroundColor: "#ffffff",
-                            color: "#1b4332",
-                            fontSize: "13px",
-                            fontWeight: "800",
-                            outline: "none",
-                            cursor: "pointer",
-                            minWidth: "210px",
-                            boxShadow: "0 2px 8px rgba(45,106,79,0.08)"
-                        }}
-                    >
-                        {filteredKiosList.length > 0 ? (
-                            filteredKiosList.map((k) => (
-                                <option key={k.id || k.id_kios || k.nama_kios} value={k.nama_kios}>
-                                    {k.nama_kios}
-                                </option>
-                            ))
-                        ) : (
-                            <option value={`Kios Umum ${selectedPasar}`}>
-                                Kios Umum {selectedPasar}
-                            </option>
-                        )}
-                    </select>
-                </div>
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "16px 0 12px 0" }}>
                 <div style={{ flex: 1, height: "1px", backgroundColor: "#e2ede6" }}></div>
                 <span style={{ fontSize: "11.5px", fontWeight: "800", color: "#4e6754", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                    Unggah File Berkas Audio (.MP3 / .WAV)
+                    Unggah File Berkas Audio (.AAC / .MP3 / .WAV / .M4A)
                 </span>
                 <div style={{ flex: 1, height: "1px", backgroundColor: "#e2ede6" }}></div>
             </div>
@@ -448,7 +309,7 @@ export default function NlpAudioUpload({ onSuccessSave, showToast, onNavigateTab
                     type="file"
                     ref={fileInputRef}
                     onChange={handleFileChange}
-                    accept="audio/*,.mp3,.wav,.m4a"
+                    accept="audio/*,.aac,.mp3,.wav,.m4a,.m4b,.ogg,.oga,.opus,.flac,.webm,.mp4,.mpeg,.3gp,.amr,.wma,.caf"
                     style={{ display: "none" }}
                 />
 
@@ -474,7 +335,7 @@ export default function NlpAudioUpload({ onSuccessSave, showToast, onNavigateTab
                             Klik untuk memilih berkas audio, atau seret file ke sini
                         </div>
                         <div style={{ fontSize: "12.5px", color: "#4e6754", fontWeight: "600" }}>
-                            Format didukung: MP3, WAV, M4A, OGG (Otomatis difilter dengan Noise Reduction)
+                            Format didukung: AAC, MP3, WAV, M4A, OGG, FLAC, WEBM, 3GP, AMR (Otomatis difilter dengan Noise Reduction)
                         </div>
                     </div>
                 )}
@@ -524,7 +385,7 @@ export default function NlpAudioUpload({ onSuccessSave, showToast, onNavigateTab
 
             {/* Hasil dari Backend */}
             {nlpResult && (
-                <div style={{ backgroundColor: "#f2f7f4", borderRadius: "20px", padding: "24px", border: "1px solid #d2ded7", marginTop: "24px" }}>
+                <div className="nlp-result-box" style={{ backgroundColor: "#f2f7f4", borderRadius: "20px", padding: "24px", border: "1px solid #d2ded7", marginTop: "24px" }}>
                     
                     {/* Header Hasil */}
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", flexWrap: "wrap", gap: "8px" }}>
@@ -575,13 +436,25 @@ export default function NlpAudioUpload({ onSuccessSave, showToast, onNavigateTab
                         )}
                     </div>
 
+                    {/* Peringatan Kios / Pasar jika ada */}
+                    {Array.isArray(nlpResult.warnings) && nlpResult.warnings.length > 0 && (
+                        <div style={{ marginBottom: "14px", padding: "10px 14px", backgroundColor: "#fffbeb", border: "1px solid #fde68a", borderRadius: "12px", color: "#92400e", fontSize: "12px", fontWeight: "700", display: "flex", flexDirection: "column", gap: "4px" }}>
+                            {nlpResult.warnings.map((w, idx) => (
+                                <div key={idx} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                    <AlertTriangle size={14} style={{ flexShrink: 0 }} />
+                                    <span>{w}</span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
                     {/* Preview Tabel Data Ter-ekstraksi */}
                     {(() => {
                         const itemsList = nlpResult.extracted_data?.items || nlpResult.items || [];
                         if (itemsList.length > 0) {
                             return (
-                                <div style={{ overflowX: "auto", marginBottom: "20px" }}>
-                                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px", textAlign: "left", backgroundColor: "#ffffff", borderRadius: "14px", overflow: "hidden", border: "1px solid #d2ded7" }}>
+                                <div className="nlp-table-wrap" style={{ overflowX: "auto", marginBottom: "20px" }}>
+                                    <table className="nlp-result-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px", textAlign: "left", backgroundColor: "#ffffff", borderRadius: "14px", overflow: "hidden", border: "1px solid #d2ded7" }}>
                                         <thead>
                                             <tr style={{ backgroundColor: "#eef8f2", borderBottom: "1px solid #d2ded7", color: "#1b4332" }}>
                                                 <th style={{ padding: "10px 14px", fontWeight: "800" }}>KOMODITAS</th>
@@ -606,10 +479,10 @@ export default function NlpAudioUpload({ onSuccessSave, showToast, onNavigateTab
                                                     </td>
                                                     <td style={{ padding: "10px 14px", fontWeight: "600", color: "#4e6754" }}>{item.satuan}</td>
                                                     <td style={{ padding: "10px 14px", color: "#1b4332", fontWeight: "700" }}>
-                                                        <div>{selectedPasar || item.pasar || nlpResult.pasar}</div>
-                                                        {(selectedKios || item.kios || nlpResult.kios) && (
+                                                        <div>{item.pasar || nlpResult.pasar}</div>
+                                                        {(item.kios || nlpResult.kios) && (
                                                             <div style={{ fontSize: "11.5px", color: "#4e6754", fontWeight: "600", marginTop: "2px" }}>
-                                                                {selectedKios || item.kios || nlpResult.kios}
+                                                                {item.kios || nlpResult.kios}
                                                             </div>
                                                         )}
                                                     </td>
@@ -629,7 +502,7 @@ export default function NlpAudioUpload({ onSuccessSave, showToast, onNavigateTab
                     })()}
 
                     {/* Tombol Aksi Simpan */}
-                    <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", borderTop: "1px solid #d2ded7", paddingTop: "16px" }}>
+                    <div className="nlp-action-row" style={{ display: "flex", justifyContent: "flex-end", gap: "10px", borderTop: "1px solid #d2ded7", paddingTop: "16px" }}>
                         <button
                             onClick={() => { setSelectedFile(null); setNlpResult(null); setIsSaved(false); }}
                             style={{ padding: "10px 18px", borderRadius: "99px", border: "1px solid #d2ded7", backgroundColor: "#ffffff", color: "#4e6754", fontWeight: "700", fontSize: "12.5px", cursor: "pointer" }}

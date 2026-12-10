@@ -6,7 +6,7 @@
 
 /* Mobile hamburger button styling */
 .mobile-hamburger-btn {
-  display: none; /* hidden on desktop */
+  display: none !important; /* strictly hidden on desktop/laptop */
   align-items: center;
   justify-content: center;
   width: 40px;
@@ -476,9 +476,11 @@
    COMMON GROCERY SECTION
    ========================================================================== */
 .grocery-section {
+  width: 100%;
   max-width: 1240px;
   margin: 0 auto;
   padding: 3.5rem 2rem 1.5rem 2rem;
+  box-sizing: border-box;
 }
 
 .grocery-section-header {
@@ -834,7 +836,7 @@
    DAILY BEST SELLS (Promo Nature Banner + Live Chart)
    ========================================================================== */
 .grocery-bestsells-section {
-  padding-top: 2rem;
+  padding-top: 3rem;
   padding-bottom: 3.5rem;
 }
 
