@@ -42,6 +42,7 @@ import {
   SlidersHorizontal,
   X,
   ChevronRight,
+  ChevronDown,
   Sparkles,
   CheckCircle2,
   Heart,
@@ -268,6 +269,7 @@ export default function App() {
   }, [selectedKios]);
 
   const [trendCommodityName, setTrendCommodityName] = useState("Bawang Merah Allium");
+  const [trendDropdownOpen, setTrendDropdownOpen] = useState(false);
   const [timeframe, setTimeframe] = useState("7 Hari");
   const [compareProduct, setCompareProduct] = useState(null);
   const [toast, setToast] = useState(null);
@@ -965,15 +967,76 @@ export default function App() {
                     </div>
 
                     <div className="grocery-chart-controls">
-                      <select
-                        className="grocery-commodity-select"
-                        value={trendCommodityName}
-                        onChange={(e) => setTrendCommodityName(e.target.value)}
-                      >
-                        {products.map((p) => (
-                          <option key={p.id} value={p.name}>{p.name}</option>
-                        ))}
-                      </select>
+                      <div style={{ position: "relative", width: "100%" }}>
+                        <button
+                          type="button"
+                          className="grocery-commodity-select"
+                          onClick={() => setTrendDropdownOpen((prev) => !prev)}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: "8px",
+                            width: "100%",
+                            textAlign: "left",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {trendCommodityName}
+                          </span>
+                          <ChevronDown size={14} style={{ flexShrink: 0, transform: trendDropdownOpen ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
+                        </button>
+                        {trendDropdownOpen && (
+                          <div
+                            className="grocery-trend-select-menu"
+                            style={{
+                              position: "absolute",
+                              top: "calc(100% + 6px)",
+                              left: 0,
+                              right: 0,
+                              maxHeight: "200px",
+                              overflowY: "auto",
+                              backgroundColor: "#ffffff",
+                              border: "1px solid #cfe3d6",
+                              borderRadius: "14px",
+                              boxShadow: "0 12px 30px rgba(15, 29, 20, 0.16)",
+                              zIndex: 60,
+                              padding: "4px",
+                            }}
+                          >
+                            {products.map((p) => {
+                              const isSelected = p.name === trendCommodityName;
+                              return (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setTrendCommodityName(p.name);
+                                    setTrendDropdownOpen(false);
+                                  }}
+                                  style={{
+                                    display: "block",
+                                    width: "100%",
+                                    textAlign: "left",
+                                    padding: "7px 11px",
+                                    fontSize: "12px",
+                                    fontWeight: isSelected ? "800" : "600",
+                                    color: isSelected ? "#ffffff" : "#1b4332",
+                                    backgroundColor: isSelected ? "#1b4332" : "transparent",
+                                    border: "none",
+                                    borderRadius: "10px",
+                                    cursor: "pointer",
+                                    fontFamily: "inherit",
+                                  }}
+                                >
+                                  {p.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
 
                       <div className="grocery-timeframe-group">
                         {["7 Hari", "14 Hari", "30 Hari"].map((tf) => (

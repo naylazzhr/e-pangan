@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import NlpAudioUpload from './NlpAudioUpload';
 import './App.css';
 import './AdminDashboard.css';
@@ -61,6 +61,9 @@ import {
     tambahMasterKatalog,
     updateMasterKatalog,
     deleteMasterKatalog,
+    getDaftarAdmin,
+    tambahAdminBaru,
+    hapusAdmin,
 } from "./api";
 
 // Master Komoditas Bahan Pokok & Katalog Dashboard
@@ -177,6 +180,21 @@ export default function AdminDashboard({
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
     const [confirmModal, setConfirmModal] = useState(null);
     const [isConfirming, setIsConfirming] = useState(false);
+
+    // State Kelola Akun Petugas / Admin
+    const [adminList, setAdminList] = useState([]);
+    const [adminLoading, setAdminLoading] = useState(false);
+    const [showAddAdminModal, setShowAddAdminModal] = useState(false);
+    const [isSubmittingAdmin, setIsSubmittingAdmin] = useState(false);
+    const [newAdminForm, setNewAdminForm] = useState({
+        nama_lengkap: "",
+        username: "",
+        email: "",
+        nip: "",
+        jabatan: "Petugas Enumerator",
+        wilayah_pantau: "Pasar Babat & Pasar Sukodadi",
+        password: ""
+    });
 
     // State Manajemen Master Katalog Komoditas (CRUD Database)
     const [masterKatalogList, setMasterKatalogList] = useState([]);
@@ -362,12 +380,70 @@ export default function AdminDashboard({
         setMobileSidebarOpen(false);
     }, [setActivePage, showToast]);
 
+    const fetchAdminList = useCallback(async () => {
+        setAdminLoading(true);
+        try {
+            const res = await getDaftarAdmin();
+            const list = res?.data || [];
+            if (Array.isArray(list)) {
+                setAdminList(list);
+            }
+        } catch {
+            // fallback
+        } finally {
+            setAdminLoading(false);
+        }
+    }, []);
+
+    const handleCreateAdminSubmit = async (e) => {
+        e.preventDefault();
+        setIsSubmittingAdmin(true);
+        try {
+            await tambahAdminBaru(newAdminForm);
+            if (showToast) showToast(`Akun admin "${newAdminForm.nama_lengkap}" berhasil dibuat!`, "success");
+            setShowAddAdminModal(false);
+            setNewAdminForm({
+                nama_lengkap: "",
+                username: "",
+                email: "",
+                nip: "",
+                jabatan: "Petugas Enumerator",
+                wilayah_pantau: "Pasar Babat & Pasar Sukodadi",
+                password: ""
+            });
+            await fetchAdminList();
+        } catch (err) {
+            if (showToast) showToast(err.message || "Gagal membuat akun admin", "error");
+        } finally {
+            setIsSubmittingAdmin(false);
+        }
+    };
+
+    const handleDeleteAdmin = (adm) => {
+        setConfirmModal({
+            title: "Hapus Akun Petugas / Admin?",
+            message: `Akun "${adm.nama_lengkap}" (${adm.username}) akan dihapus dan tidak dapat login lagi.`,
+            confirmLabel: "Ya, Hapus Akun",
+            variant: "danger",
+            onConfirm: async () => {
+                try {
+                    await hapusAdmin(adm.id);
+                    if (showToast) showToast(`Akun "${adm.nama_lengkap}" berhasil dihapus.`, "info");
+                    await fetchAdminList();
+                } catch (err) {
+                    if (showToast) showToast(err.message || "Gagal menghapus akun admin", "error");
+                }
+            }
+        });
+    };
+
     useEffect(() => {
         fetchSurvei();
         fetchDashboard();
         fetchKios();
         fetchMasterKatalogData();
-    }, [fetchSurvei, fetchDashboard, fetchKios, fetchMasterKatalogData]);
+        fetchAdminList();
+    }, [fetchSurvei, fetchDashboard, fetchKios, fetchMasterKatalogData, fetchAdminList]);
 
     useEffect(() => {
         if (activeTab === "Validasi Lapangan") {
@@ -376,8 +452,10 @@ export default function AdminDashboard({
             fetchKios();
         } else if (activeTab === "Manajemen Katalog") {
             fetchMasterKatalogData();
+        } else if (activeTab === "Kelola Petugas") {
+            fetchAdminList();
         }
-    }, [activeTab, fetchSurvei, fetchKios, fetchMasterKatalogData]);
+    }, [activeTab, fetchSurvei, fetchKios, fetchMasterKatalogData, fetchAdminList]);
 
     const handleFotoUploadFile = (e, isEdit = false) => {
         const file = e.target.files?.[0];
@@ -1050,6 +1128,7 @@ export default function AdminDashboard({
                             { name: "Validasi Lapangan", icon: CheckCircle2, badge: surveyLogs.filter(x => x.status === "Menunggu Cek").length },
                             { name: "Manajemen Kios", icon: Users },
                             { name: "Manajemen Katalog", icon: Package },
+                            { name: "Kelola Petugas", icon: ShieldCheck },
                         ].map((menu) => {
                             const Icon = menu.icon;
                             const isActive = activeTab === menu.name;
@@ -1200,6 +1279,7 @@ export default function AdminDashboard({
                             { name: "Validasi Lapangan", icon: CheckCircle2, badge: surveyLogs.filter(x => x.status === "Menunggu Cek").length },
                             { name: "Manajemen Kios", icon: Users },
                             { name: "Manajemen Katalog", icon: Package },
+                            { name: "Kelola Petugas", icon: ShieldCheck },
                         ].map((menu) => {
                             const Icon = menu.icon;
                             const isActive = activeTab === menu.name;
@@ -1280,7 +1360,7 @@ export default function AdminDashboard({
                             className="admin-mobile-brand"
                             onClick={() => setActivePage("dashboard")}
                             title="Ke Beranda E-Pangan"
-                            style={{ cursor: "pointer", display: "flex", alignItems: "center" }}
+                            style={{ cursor: "pointer", alignItems: "center" }}
                         >
                             <img
                                 src={logoEpangan}
@@ -1766,6 +1846,9 @@ export default function AdminDashboard({
                         );
                     })()}
 
+
+
+
                     {/* TAB 4: MANAJEMEN KIOS */}
                     {activeTab === "Manajemen Kios" && (() => {
                         const pasarOptions = [
@@ -1849,7 +1932,7 @@ export default function AdminDashboard({
                                             }}
                                         >
                                             <Plus size={16} />
-                                            <span>+ Daftarkan Kios Baru</span>
+                                            <span>Daftarkan Kios Baru</span>
                                         </button>
                                     </div>
                                 </div>
@@ -2053,6 +2136,9 @@ export default function AdminDashboard({
                             </div>
                         );
                     })()}
+
+
+
 
                     {/* TAB 5: MANAJEMEN KATALOG KOMODITAS (CRUD DATABASE) */}
                     {activeTab === "Manajemen Katalog" && (() => {
@@ -2551,6 +2637,177 @@ export default function AdminDashboard({
                             </div>
                         );
                     })()}
+
+                    {/* TAB 6: KELOLA PETUGAS / ADMIN */}
+                    {activeTab === "Kelola Petugas" && (
+                        <div className="admin-card-section" style={{ backgroundColor: "#ffffff", border: "1px solid #d2ded7", boxShadow: "0 4px 20px rgba(27,67,50,0.05)" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "16px", marginBottom: "22px" }}>
+                                <div>
+                                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
+                                        <span style={{ backgroundColor: "#1b4332", color: "#ffffff", fontSize: "11px", fontWeight: "800", padding: "4px 12px", borderRadius: "99px" }}>
+                                            MANAJEMEN AKSES PETUGAS
+                                        </span>
+                                        <span style={{ backgroundColor: "#eef8f2", color: "#2d6a4f", fontSize: "11px", fontWeight: "800", padding: "4px 12px", borderRadius: "99px", border: "1px solid #b7efc5" }}>
+                                            {adminList.length} Akun Terdaftar
+                                        </span>
+                                    </div>
+                                    <h3 style={{ fontSize: "20px", fontWeight: "800", color: "#0f1d14", margin: "0 0 4px 0" }}>
+                                        Kelola Akun Petugas &amp; Admin
+                                    </h3>
+                                    <p style={{ fontSize: "13px", color: "#4e6754", margin: 0, fontWeight: "600" }}>
+                                        Tambahkan atau kelola akun petugas enumerator &amp; admin DKPP yang dapat masuk ke Portal Admin.
+                                    </p>
+                                </div>
+
+                                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                                    <button
+                                        type="button"
+                                        onClick={fetchAdminList}
+                                        style={{ display: "flex", alignItems: "center", gap: "6px", padding: "9px 16px", borderRadius: "99px", border: "1px solid #d2ded7", backgroundColor: "#ffffff", color: "#1b4332", fontWeight: "700", fontSize: "12.5px", cursor: "pointer" }}
+                                    >
+                                        <RefreshCw size={14} className={adminLoading ? "spin" : ""} /> Segarkan
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowAddAdminModal(true)}
+                                        style={{ display: "flex", alignItems: "center", gap: "6px", padding: "9px 18px", borderRadius: "99px", border: "none", backgroundColor: "#2d6a4f", color: "#ffffff", fontWeight: "800", fontSize: "12.5px", cursor: "pointer", boxShadow: "0 4px 12px rgba(45,106,79,0.22)" }}
+                                    >
+                                        <Plus size={15} /> Tambah Admin Baru
+                                    </button>
+                                </div>
+                            </div>
+
+                            {adminLoading && adminList.length === 0 ? (
+                                <div style={{ padding: "40px", textAlign: "center", color: "#4e6754", fontWeight: "600" }}>
+                                    Memuat daftar akun petugas...
+                                </div>
+                            ) : (
+                                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: "14px" }}>
+                                    {adminList.map((adm) => {
+                                        const isSelf = adm.username === currentUser?.username;
+                                        return (
+                                            <div key={adm.id} style={{ border: isSelf ? "1.5px solid #2d6a4f" : "1px solid #d2ded7", backgroundColor: isSelf ? "#f4fbf7" : "#ffffff", borderRadius: "18px", padding: "18px", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "12px" }}>
+                                                <div>
+                                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px", marginBottom: "8px" }}>
+                                                        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                                                            <div style={{ width: "38px", height: "38px", borderRadius: "12px", backgroundColor: "#1b4332", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "800", fontSize: "14px", flexShrink: 0 }}>
+                                                                {(adm.nama_lengkap || "A").charAt(0).toUpperCase()}
+                                                            </div>
+                                                            <div>
+                                                                <div style={{ fontWeight: "800", fontSize: "15px", color: "#0f1d14", lineHeight: 1.2 }}>{adm.nama_lengkap}</div>
+                                                                <div style={{ fontSize: "11.5px", color: "#2d6a4f", fontWeight: "700", marginTop: "2px" }}>{adm.jabatan}</div>
+                                                            </div>
+                                                        </div>
+                                                        {isSelf && (
+                                                            <span style={{ backgroundColor: "#dcfce7", color: "#166534", fontSize: "10px", fontWeight: "800", padding: "3px 9px", borderRadius: "99px", border: "1px solid #bbf7d0" }}>
+                                                                Akun Aktif
+                                                            </span>
+                                                        )}
+                                                    </div>
+
+                                                    <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "12px", color: "#4e6754", fontWeight: "600", marginTop: "10px" }}>
+                                                        <div>Username: <strong style={{ color: "#112216" }}>{adm.username}</strong></div>
+                                                        <div>Email: <strong style={{ color: "#112216" }}>{adm.email}</strong></div>
+                                                        <div>NIP: <strong style={{ color: "#112216" }}>{adm.nip || "-"}</strong></div>
+                                                        <div>Wilayah: <strong style={{ color: "#112216" }}>{adm.wilayah_pantau}</strong></div>
+                                                    </div>
+                                                </div>
+
+                                                <div style={{ display: "flex", justifyContent: "flex-end", borderTop: "1px solid #e6eee9", paddingTop: "10px" }}>
+                                                    <button
+                                                        type="button"
+                                                        disabled={isSelf}
+                                                        onClick={() => handleDeleteAdmin(adm)}
+                                                        style={{
+                                                            display: "inline-flex",
+                                                            alignItems: "center",
+                                                            gap: "5px",
+                                                            padding: "6px 12px",
+                                                            borderRadius: "99px",
+                                                            border: "1px solid " + (isSelf ? "#e2e8f0" : "#fecaca"),
+                                                            backgroundColor: isSelf ? "#f8fafc" : "#fef2f2",
+                                                            color: isSelf ? "#94a3b8" : "#dc2626",
+                                                            fontSize: "11.5px",
+                                                            fontWeight: "700",
+                                                            cursor: isSelf ? "not-allowed" : "pointer"
+                                                        }}
+                                                    >
+                                                        <Trash2 size={13} /> {isSelf ? "Sedang Login" : "Hapus Akun"}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+
+                            {/* MODAL TAMBAH ADMIN BARU */}
+                            {showAddAdminModal && (
+                                <div
+                                    onClick={() => !isSubmittingAdmin && setShowAddAdminModal(false)}
+                                    style={{ position: "fixed", inset: 0, backgroundColor: "rgba(10,33,22,0.55)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1200, padding: "16px" }}
+                                >
+                                    <div
+                                        onClick={(e) => e.stopPropagation()}
+                                        style={{ backgroundColor: "#ffffff", borderRadius: "24px", maxWidth: "520px", width: "100%", padding: "24px", border: "1px solid #d2ded7", maxHeight: "90vh", overflowY: "auto" }}
+                                    >
+                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "18px" }}>
+                                            <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "800", color: "#0f1d14" }}>
+                                                Tambah Akun Petugas / Admin
+                                            </h3>
+                                            <button type="button" onClick={() => setShowAddAdminModal(false)} style={{ background: "#f2f7f4", border: "none", borderRadius: "50%", padding: "8px", cursor: "pointer", color: "#4e6754" }}>
+                                                <X size={18} />
+                                            </button>
+                                        </div>
+
+                                        <form onSubmit={handleCreateAdminSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                                            <div>
+                                                <label style={{ display: "block", fontSize: "12px", fontWeight: "800", color: "#1b4332", marginBottom: "4px" }}>Nama Lengkap *</label>
+                                                <input required type="text" placeholder="Contoh: Budi Santoso" value={newAdminForm.nama_lengkap} onChange={(e) => setNewAdminForm({ ...newAdminForm, nama_lengkap: e.target.value })} style={{ width: "100%", padding: "10px 12px", borderRadius: "10px", border: "1px solid #d2ded7", fontSize: "13px", boxSizing: "border-box" }} />
+                                            </div>
+                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                                                <div>
+                                                    <label style={{ display: "block", fontSize: "12px", fontWeight: "800", color: "#1b4332", marginBottom: "4px" }}>Username *</label>
+                                                    <input required type="text" placeholder="Contoh: budi" value={newAdminForm.username} onChange={(e) => setNewAdminForm({ ...newAdminForm, username: e.target.value })} style={{ width: "100%", padding: "10px 12px", borderRadius: "10px", border: "1px solid #d2ded7", fontSize: "13px", boxSizing: "border-box" }} />
+                                                </div>
+                                                <div>
+                                                    <label style={{ display: "block", fontSize: "12px", fontWeight: "800", color: "#1b4332", marginBottom: "4px" }}>Email *</label>
+                                                    <input required type="text" placeholder="Contoh: budi@lamongankab" value={newAdminForm.email} onChange={(e) => setNewAdminForm({ ...newAdminForm, email: e.target.value })} style={{ width: "100%", padding: "10px 12px", borderRadius: "10px", border: "1px solid #d2ded7", fontSize: "13px", boxSizing: "border-box" }} />
+                                                </div>
+                                            </div>
+                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                                                <div>
+                                                    <label style={{ display: "block", fontSize: "12px", fontWeight: "800", color: "#1b4332", marginBottom: "4px" }}>NIP (Opsional)</label>
+                                                    <input type="text" placeholder="19860101 201201 1 005" value={newAdminForm.nip} onChange={(e) => setNewAdminForm({ ...newAdminForm, nip: e.target.value })} style={{ width: "100%", padding: "10px 12px", borderRadius: "10px", border: "1px solid #d2ded7", fontSize: "13px", boxSizing: "border-box" }} />
+                                                </div>
+                                                <div>
+                                                    <label style={{ display: "block", fontSize: "12px", fontWeight: "800", color: "#1b4332", marginBottom: "4px" }}>Jabatan</label>
+                                                    <input type="text" value={newAdminForm.jabatan} onChange={(e) => setNewAdminForm({ ...newAdminForm, jabatan: e.target.value })} style={{ width: "100%", padding: "10px 12px", borderRadius: "10px", border: "1px solid #d2ded7", fontSize: "13px", boxSizing: "border-box" }} />
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label style={{ display: "block", fontSize: "12px", fontWeight: "800", color: "#1b4332", marginBottom: "4px" }}>Wilayah Pantau</label>
+                                                <input type="text" value={newAdminForm.wilayah_pantau} onChange={(e) => setNewAdminForm({ ...newAdminForm, wilayah_pantau: e.target.value })} style={{ width: "100%", padding: "10px 12px", borderRadius: "10px", border: "1px solid #d2ded7", fontSize: "13px", boxSizing: "border-box" }} />
+                                            </div>
+                                            <div>
+                                                <label style={{ display: "block", fontSize: "12px", fontWeight: "800", color: "#1b4332", marginBottom: "4px" }}>Password Login * (minimal 6 karakter)</label>
+                                                <input required minLength={6} type="password" placeholder="Masukkan password akun baru" value={newAdminForm.password} onChange={(e) => setNewAdminForm({ ...newAdminForm, password: e.target.value })} style={{ width: "100%", padding: "10px 12px", borderRadius: "10px", border: "1px solid #d2ded7", fontSize: "13px", boxSizing: "border-box" }} />
+                                            </div>
+
+                                            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "10px" }}>
+                                                <button type="button" onClick={() => setShowAddAdminModal(false)} style={{ padding: "9px 18px", borderRadius: "99px", border: "1px solid #d2ded7", backgroundColor: "#ffffff", color: "#4e6754", fontWeight: "700", fontSize: "12.5px", cursor: "pointer" }}>
+                                                    Batal
+                                                </button>
+                                                <button type="submit" disabled={isSubmittingAdmin} style={{ display: "flex", alignItems: "center", gap: "6px", padding: "9px 22px", borderRadius: "99px", border: "none", backgroundColor: "#1b4332", color: "#ffffff", fontWeight: "800", fontSize: "12.5px", cursor: isSubmittingAdmin ? "not-allowed" : "pointer" }}>
+                                                    <CheckCircle2 size={14} /> {isSubmittingAdmin ? "Menyimpan..." : "Simpan Akun Admin"}
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
 
 
                 </div>
@@ -3199,19 +3456,21 @@ export default function AdminDashboard({
                                 style={{
                                     display: "inline-flex",
                                     alignItems: "center",
-                                    gap: "6px",
-                                    padding: "8px 16px",
+                                    gap: "5px",
+                                    padding: "7px 14px",
                                     borderRadius: "99px",
                                     border: "none",
                                     backgroundColor: showAddKomoditasForm ? "#e2e8f0" : "#2d6a4f",
                                     color: showAddKomoditasForm ? "#334155" : "#ffffff",
-                                    fontSize: "12px",
+                                    fontSize: "11.5px",
                                     fontWeight: "800",
-                                    cursor: "pointer"
+                                    cursor: "pointer",
+                                    whiteSpace: "nowrap",
+                                    flexShrink: 0
                                 }}
                             >
                                 {showAddKomoditasForm ? <X size={14} /> : <Plus size={14} />}
-                                <span>{showAddKomoditasForm ? "Tutup Form Tambah" : "+ Tambah Komoditas ke Kios"}</span>
+                                <span>{showAddKomoditasForm ? "Tutup Form Tambah" : "Tambah Komoditas ke Kios"}</span>
                             </button>
                         </div>
 

@@ -34,7 +34,12 @@
   box-shadow: 0 2px 12px rgba(27, 67, 50, 0.04);
 }
 
-/* Hamburger button for admin/petugas (mobile) */
+/* Hamburger button & mobile brand for admin/petugas (hidden on desktop) */
+.admin-mobile-brand {
+  display: none;
+  align-items: center;
+}
+
 .admin-hamburger-btn {
   display: none; /* hidden on desktop */
   align-items: center;
@@ -82,7 +87,7 @@
     flex-shrink: 0;
   }
   .admin-mobile-brand {
-    display: block;
+    display: flex !important;
   }
   .admin-mobile-brand img {
     height: 28px !important;

@@ -7,6 +7,7 @@ import jwt
 import bcrypt
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 
@@ -200,3 +201,116 @@ def login_petugas_form(
 def get_profil_petugas(current_admin: models.Admin = Depends(get_admin_sekarang)):
     """Mengambil data profil petugas/admin yang sedang login."""
     return current_admin
+
+
+class AdminCreateRequest(BaseModel):
+    nama_lengkap: str
+    username: str
+    email: str
+    password: str
+    nip: Optional[str] = None
+    jabatan: Optional[str] = "Petugas Enumerator"
+    wilayah_pantau: Optional[str] = "Pasar Babat & Pasar Sukodadi"
+
+
+@router.get("/admin/petugas")
+def daftar_admin_petugas(
+    current_admin: models.Admin = Depends(get_admin_sekarang),
+    db: Session = Depends(get_db)
+):
+    """Daftar seluruh akun petugas/admin terdaftar (Admin only)."""
+    admins = db.query(models.Admin).order_by(models.Admin.id.asc()).all()
+    return {
+        "status": "success",
+        "total": len(admins),
+        "data": [
+            {
+                "id": a.id,
+                "nama_lengkap": a.nama_lengkap,
+                "username": a.username,
+                "email": a.email,
+                "nip": a.nip or "-",
+                "jabatan": a.jabatan or "Petugas Enumerator",
+                "wilayah_pantau": a.wilayah_pantau or "Kabupaten Lamongan",
+                "status_verifikasi": a.status_verifikasi or "Online & Terverifikasi DKPP",
+            }
+            for a in admins
+        ]
+    }
+
+
+@router.post("/admin/petugas", status_code=status.HTTP_201_CREATED)
+def tambah_admin_petugas(
+    req: AdminCreateRequest,
+    current_admin: models.Admin = Depends(get_admin_sekarang),
+    db: Session = Depends(get_db)
+):
+    """Menambahkan akun petugas/admin baru (Admin only)."""
+    nama = req.nama_lengkap.strip()
+    uname = req.username.strip().lower()
+    email = req.email.strip().lower()
+    nip_val = (req.nip or "").strip() or None
+
+    if not nama or not uname or not email:
+        raise HTTPException(status_code=400, detail="Nama lengkap, username, dan email wajib diisi.")
+    if len(req.password or "") < 6:
+        raise HTTPException(status_code=400, detail="Password minimal 6 karakter.")
+
+    filters = [models.Admin.username == uname, models.Admin.email == email]
+    if nip_val:
+        filters.append(models.Admin.nip == nip_val)
+    existing = db.query(models.Admin).filter(or_(*filters)).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Username, Email, atau NIP sudah terdaftar pada akun lain.")
+
+    admin_baru = models.Admin(
+        nama_lengkap=nama,
+        username=uname,
+        email=email,
+        nip=nip_val,
+        jabatan=(req.jabatan or "Petugas Enumerator").strip(),
+        wilayah_pantau=(req.wilayah_pantau or "Kabupaten Lamongan").strip(),
+        status_verifikasi="Online & Terverifikasi DKPP",
+        hashed_password=hash_password(req.password),
+    )
+    db.add(admin_baru)
+    db.commit()
+    db.refresh(admin_baru)
+
+    return {
+        "status": "success",
+        "message": f"Akun petugas '{admin_baru.nama_lengkap}' berhasil ditambahkan!",
+        "data": {
+            "id": admin_baru.id,
+            "nama_lengkap": admin_baru.nama_lengkap,
+            "username": admin_baru.username,
+            "email": admin_baru.email,
+            "nip": admin_baru.nip or "-",
+            "jabatan": admin_baru.jabatan,
+            "wilayah_pantau": admin_baru.wilayah_pantau,
+            "status_verifikasi": admin_baru.status_verifikasi,
+        }
+    }
+
+
+@router.delete("/admin/petugas/{admin_id}")
+def hapus_admin_petugas(
+    admin_id: int,
+    current_admin: models.Admin = Depends(get_admin_sekarang),
+    db: Session = Depends(get_db)
+):
+    """Menghapus akun petugas/admin (tidak boleh menghapus akun sendiri atau admin terakhir)."""
+    if admin_id == current_admin.id:
+        raise HTTPException(status_code=400, detail="Tidak dapat menghapus akun yang sedang digunakan untuk login.")
+
+    target = db.query(models.Admin).filter(models.Admin.id == admin_id).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Akun petugas tidak ditemukan.")
+
+    if db.query(models.Admin).count() <= 1:
+        raise HTTPException(status_code=400, detail="Minimal harus ada 1 akun admin aktif.")
+
+    nama = target.nama_lengkap
+    db.delete(target)
+    db.commit()
+    return {"status": "success", "message": f"Akun petugas '{nama}' berhasil dihapus."}

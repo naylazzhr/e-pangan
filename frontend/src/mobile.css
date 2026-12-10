@@ -1477,6 +1477,125 @@
     width: 44px !important;
     height: 44px !important;
   }
+
+  /* MODAL PERBANDINGAN HARGA ANTAR PASAR — TERPUSAT & RINGKAS DI HP */
+  .compare-modal-overlay {
+    z-index: 10050 !important;
+    padding: 16px 14px 72px 14px !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .compare-modal-container {
+    width: 100% !important;
+    max-width: 315px !important;
+    max-height: calc(100dvh - 110px) !important;
+    overflow-y: auto !important;
+    border-radius: 18px !important;
+    padding: 12px 12px !important;
+    gap: 10px !important;
+    margin: auto !important;
+    box-sizing: border-box !important;
+  }
+
+  .grocery-trend-select-menu {
+    max-height: 175px !important;
+  }
+  .grocery-trend-select-menu button {
+    font-size: 11px !important;
+    padding: 6px 10px !important;
+  }
+
+  .compare-modal-header {
+    padding-bottom: 10px !important;
+    gap: 8px !important;
+  }
+
+  .compare-product-info {
+    gap: 10px !important;
+    align-items: flex-start !important;
+  }
+
+  .compare-thumb-img {
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 12px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .compare-cat-pill {
+    font-size: 9.5px !important;
+    margin-bottom: 2px !important;
+  }
+
+  .compare-product-title {
+    font-size: 15px !important;
+    line-height: 1.25 !important;
+  }
+
+  .compare-product-sub {
+    font-size: 10.5px !important;
+    line-height: 1.35 !important;
+    margin-top: 2px !important;
+  }
+
+  .btn-close-modal {
+    width: 30px !important;
+    height: 30px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .compare-markets-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+    padding-top: 4px !important;
+  }
+
+  .market-compare-card {
+    padding: 10px 12px !important;
+    border-radius: 14px !important;
+  }
+
+  .best-price-badge {
+    font-size: 9.5px !important;
+    padding: 2px 8px !important;
+    top: -8px !important;
+    right: 10px !important;
+  }
+
+  .market-card-top {
+    margin-bottom: 4px !important;
+    gap: 8px !important;
+  }
+
+  .market-icon-wrap {
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 8px !important;
+  }
+
+  .market-name-text {
+    font-size: 12.5px !important;
+  }
+
+  .market-price-num {
+    font-size: 15px !important;
+  }
+
+  .market-price-unit {
+    font-size: 11px !important;
+  }
+
+  .compare-modal-footer {
+    padding-top: 10px !important;
+  }
+
+  .btn-modal-close-action {
+    width: 100% !important;
+    padding: 9px 16px !important;
+    font-size: 12px !important;
+  }
 }
 
 @media (max-width: 420px) {

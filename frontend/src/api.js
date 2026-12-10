@@ -417,5 +417,33 @@ export async function deleteMasterKatalog(name) {
   return handleResponse(res);
 }
 
+// ----------------------------------------------------------------
+// KELOLA AKUN PETUGAS / ADMIN
+// ----------------------------------------------------------------
+
+export async function getDaftarAdmin() {
+  const res = await fetch(`${BASE_URL}/admin/petugas`, {
+    headers: authHeaders(),
+  });
+  return handleResponse(res);
+}
+
+export async function tambahAdminBaru(data) {
+  const res = await fetch(`${BASE_URL}/admin/petugas`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(data),
+  });
+  return handleResponse(res);
+}
+
+export async function hapusAdmin(adminId) {
+  const res = await fetch(`${BASE_URL}/admin/petugas/${adminId}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  return handleResponse(res);
+}
+
 
 
