@@ -199,7 +199,8 @@ def _transcribe_with_openai_compatible(
     add_field("model", model_name)
     add_field("language", "id")
     add_field("temperature", "0")
-    add_field("prompt", custom_prompt or WHISPER_MARKET_PROMPT)
+    prompt_text = (custom_prompt or WHISPER_MARKET_PROMPT)[:896]
+    add_field("prompt", prompt_text)
 
     ext = os.path.splitext(filename)[1].lower()
     mime_type = AUDIO_MIME_MAP.get(ext, "application/octet-stream")
@@ -221,12 +222,17 @@ def _transcribe_with_openai_compatible(
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": f"multipart/form-data; boundary={boundary}",
+            "User-Agent": "E-Pangan/1.0",
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=45) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-        return (data.get("text") or "").strip()
+    try:
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return (data.get("text") or "").strip()
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="ignore")
+        raise RuntimeError(f"HTTP {e.code}: {err_body[:300]}")
 
 
 def transcribe_audio_accurate(

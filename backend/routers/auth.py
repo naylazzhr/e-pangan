@@ -239,13 +239,29 @@ def daftar_admin_petugas(
     }
 
 
+def _is_super_admin(admin: models.Admin) -> bool:
+    """Memastikan hanya Super Admin / Supervisor yang boleh mengelola akun admin/petugas."""
+    jabatan = (admin.jabatan or "").lower()
+    username = (admin.username or "").lower()
+    return (
+        "super" in jabatan
+        or "supervisor" in jabatan
+        or username in {"admin", "superadmin", "supervisor"}
+    )
+
+
 @router.post("/admin/petugas", status_code=status.HTTP_201_CREATED)
 def tambah_admin_petugas(
     req: AdminCreateRequest,
     current_admin: models.Admin = Depends(get_admin_sekarang),
     db: Session = Depends(get_db)
 ):
-    """Menambahkan akun petugas/admin baru (Admin only)."""
+    """Menambahkan akun petugas/admin baru (Super Admin / Supervisor only)."""
+    if not _is_super_admin(current_admin):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Akses ditolak: Hanya Super Admin (Supervisor) yang dapat menambahkan akun baru."
+        )
     nama = req.nama_lengkap.strip()
     uname = req.username.strip().lower()
     email = req.email.strip().lower()
@@ -299,7 +315,12 @@ def hapus_admin_petugas(
     current_admin: models.Admin = Depends(get_admin_sekarang),
     db: Session = Depends(get_db)
 ):
-    """Menghapus akun petugas/admin (tidak boleh menghapus akun sendiri atau admin terakhir)."""
+    """Menghapus akun petugas/admin (Super Admin / Supervisor only)."""
+    if not _is_super_admin(current_admin):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Akses ditolak: Hanya Super Admin (Supervisor) yang dapat menghapus akun."
+        )
     if admin_id == current_admin.id:
         raise HTTPException(status_code=400, detail="Tidak dapat menghapus akun yang sedang digunakan untuk login.")
 

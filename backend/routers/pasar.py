@@ -459,9 +459,15 @@ def get_tren_harga(
         models.HETNasional.is_aktif == True
     ).first()
 
-    surveys = db.query(models.SurveiHarga).filter(
+    active_pasar_names = [
+        p.nama_pasar for p in db.query(models.Pasar).all() if p.nama_pasar
+    ]
+    surveys_query = db.query(models.SurveiHarga).filter(
         models.SurveiHarga.nama_komoditas.ilike(f"%{clean_name}%")
-    ).order_by(models.SurveiHarga.id.desc()).all()
+    )
+    if active_pasar_names:
+        surveys_query = surveys_query.filter(models.SurveiHarga.lokasi_pasar.in_(active_pasar_names))
+    surveys = surveys_query.order_by(models.SurveiHarga.id.desc()).all()
 
     today_price = 13000.0
     kategori = "KEBUTUHAN POKOK"

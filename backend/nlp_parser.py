@@ -603,8 +603,8 @@ def match_kios_from_db(
             best_score = score
             best_name = nama_db
 
-    # Threshold cukup toleran untuk fonetik STT (misal: mberejuki -> sumber rejeki, berkacaya -> beras jaya)
-    if best_score >= 0.60:
+    # Threshold cukup ketat agar nama kios baru tidak tertimpa kios lain yang berbeda
+    if best_score >= 0.78:
         return best_name
     return spoken_kios
 
@@ -652,11 +652,12 @@ def parse_suara_lapangan(
     if not pasar_spoken:
         warnings.append(f"Nama pasar tidak terdengar jelas di rekaman suara (menggunakan acuan {detected_pasar}).")
 
-    kios_match = re.search(
+    kios_matches = list(re.finditer(
         r"(?:kios|stan|lapak|toko|warung|los|gios|kiyos)\s+([a-zA-Z0-9\s\.]+?)(?=\s+(?:di\s+pasar|pasar|harga|seharga|jual|komoditas|rp|\d)|[,;.]|$)",
         normalized_text,
         re.IGNORECASE
-    )
+    ))
+    kios_match = kios_matches[-1] if kios_matches else None
     if kios_match:
         raw_kios = kios_match.group(1).strip()
         words = raw_kios.split()
